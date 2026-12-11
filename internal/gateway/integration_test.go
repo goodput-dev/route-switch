@@ -9,12 +9,12 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/skelf-research/route-switch/internal/analytics"
-	"github.com/skelf-research/route-switch/internal/config"
-	"github.com/skelf-research/route-switch/internal/core"
-	"github.com/skelf-research/route-switch/internal/models"
-	"github.com/skelf-research/route-switch/internal/optimizer"
-	"github.com/skelf-research/route-switch/internal/storage/dataset"
+	"github.com/goodput-dev/route-switch/internal/analytics"
+	"github.com/goodput-dev/route-switch/internal/config"
+	"github.com/goodput-dev/route-switch/internal/core"
+	"github.com/goodput-dev/route-switch/internal/models"
+	"github.com/goodput-dev/route-switch/internal/optimizer"
+	"github.com/goodput-dev/route-switch/internal/storage/dataset"
 )
 
 func TestGatewayEndToEnd(t *testing.T) {

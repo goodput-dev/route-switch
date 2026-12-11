@@ -1,7 +1,7 @@
 package optimizer
 
 import (
-	"github.com/skelf-research/route-switch/internal/models"
+	"github.com/goodput-dev/route-switch/internal/models"
 )
 
 // BayesianOptimizer defines the interface for Bayesian optimization

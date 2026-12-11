@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/skelf-research/route-switch/internal/analytics"
-	"github.com/skelf-research/route-switch/internal/models"
-	"github.com/skelf-research/route-switch/internal/storage/dataset"
+	"github.com/goodput-dev/route-switch/internal/analytics"
+	"github.com/goodput-dev/route-switch/internal/models"
+	"github.com/goodput-dev/route-switch/internal/storage/dataset"
 )
 
 // Request represents an incoming request to the gateway

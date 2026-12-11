@@ -1,4 +1,4 @@
-module github.com/skelf-research/route-switch
+module github.com/goodput-dev/route-switch
 
 go 1.24.0
 

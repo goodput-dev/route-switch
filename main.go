@@ -5,7 +5,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/skelf-research/route-switch/internal/cli"
+	"github.com/goodput-dev/route-switch/internal/cli"
 )
 
 func main() {

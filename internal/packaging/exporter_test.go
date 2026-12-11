@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/skelf-research/route-switch/internal/config"
-	"github.com/skelf-research/route-switch/internal/storage/dataset"
-	"github.com/skelf-research/route-switch/internal/templates"
+	"github.com/goodput-dev/route-switch/internal/config"
+	"github.com/goodput-dev/route-switch/internal/storage/dataset"
+	"github.com/goodput-dev/route-switch/internal/templates"
 )
 
 func TestExporterExport(t *testing.T) {

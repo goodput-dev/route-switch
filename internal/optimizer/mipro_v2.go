@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/skelf-research/route-switch/internal/config"
-	"github.com/skelf-research/route-switch/internal/models"
-	"github.com/skelf-research/route-switch/internal/utils"
+	"github.com/goodput-dev/route-switch/internal/config"
+	"github.com/goodput-dev/route-switch/internal/models"
+	"github.com/goodput-dev/route-switch/internal/utils"
 )
 
 // MIPROv2Config holds configuration parameters for MIPROv2

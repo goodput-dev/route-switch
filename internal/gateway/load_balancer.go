@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/skelf-research/route-switch/internal/models"
+	"github.com/goodput-dev/route-switch/internal/models"
 )
 
 // LoadBalancerStrategy defines the strategy for load balancing

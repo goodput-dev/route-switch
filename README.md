@@ -2,16 +2,16 @@
 
 [![Go Version](https://img.shields.io/badge/Go-1.24+-00ADD8?logo=go&logoColor=white)](https://golang.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![GitHub stars](https://img.shields.io/github/stars/Skelf-Research/route-switch?style=social)](https://github.com/Skelf-Research/route-switch)
+[![GitHub stars](https://img.shields.io/github/stars/goodput-dev/route-switch?style=social)](https://github.com/goodput-dev/route-switch)
 
 **Intelligent LLM routing with automatic prompt optimization**
 
 Route-Switch is a production-ready gateway that routes requests across multiple LLM providers, automatically optimizes prompts using MIPROv2, and tracks performance analytics — all through a single OpenAI-compatible API.
 
 <p align="center">
-  <a href="https://route-switch.skelfresearch.com"><b>Website</b></a> •
-  <a href="https://docs.skelfresearch.com/route-switch">Documentation</a> •
-  <a href="https://skelfresearch.com">Skelf Research</a>
+  <a href="https://route-switch.goodput.dev"><b>Website</b></a> •
+  <a href="documentation/docs/index.md">Documentation</a> •
+  <a href="https://goodput.dev">Goodput</a>
 </p>
 
 ## Features
@@ -29,7 +29,7 @@ Route-Switch is a production-ready gateway that routes requests across multiple 
 
 ```bash
 # Clone and build
-git clone https://github.com/Skelf-Research/route-switch.git
+git clone https://github.com/goodput-dev/route-switch.git
 cd route-switch
 ./install.sh
 
@@ -137,11 +137,11 @@ With template variables:
 
 ## Documentation
 
-- [Architecture](docs/architecture.md)
-- [Configuration](docs/configuration.md)
-- [CLI Usage](docs/cli.md)
-- [API Reference](docs/api-reference.md)
-- [Evaluation & Optimization](docs/evaluation.md)
+- [Architecture](documentation/docs/architecture.md)
+- [Configuration](documentation/docs/reference/configuration.md)
+- [CLI Usage](documentation/docs/reference/cli.md)
+- [API Reference](documentation/docs/reference/api.md)
+- [Evaluation & Optimization](documentation/docs/user-guide/optimization.md)
 
 ## License
 
@@ -149,12 +149,15 @@ With template variables:
 
 ---
 
-## Part of Skelf Research
+## Part of Goodput OSS
 
-`route-switch` is built by **[Skelf Research](https://skelfresearch.com)** — an independent UK AI research lab publishing production-grade open-source projects.
+`route-switch` is part of **[Goodput](https://goodput.dev)** open source.
 
-🌐 [Website](https://route-switch.skelfresearch.com) · 📚 [Documentation](https://docs.skelfresearch.com/route-switch) · 🔬 [All projects](https://skelfresearch.com/projects) · 🤗 [Hugging Face](https://huggingface.co/skelfresearch)
+🌐 [Website](https://route-switch.goodput.dev) · 📚 [Documentation](documentation/docs/index.md) · 🔬 [Goodput](https://goodput.dev)
 
-**Related projects:** [perishable](https://perishable.skelfresearch.com) (hide your API keys), [promptel](https://promptel.skelfresearch.com) (declarative prompt DSL), [blogus](https://blogus.skelfresearch.com) (package.lock for prompts)
+**Related projects:**
 
-<sub>Released under MIT / Apache-2.0. © Skelf Research Limited.</sub>
+- [ultrallm](https://ultrallm.goodput.dev)
+- [LMStore](https://lmstore.goodput.dev)
+- [simllm](https://simllm.goodput.dev)
+- [lmdistill](https://lmdistill.goodput.dev)

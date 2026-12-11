@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/skelf-research/route-switch/internal/config"
-	"github.com/skelf-research/route-switch/internal/models"
+	"github.com/goodput-dev/route-switch/internal/config"
+	"github.com/goodput-dev/route-switch/internal/models"
 )
 
 func TestNewMIPROv2(t *testing.T) {
