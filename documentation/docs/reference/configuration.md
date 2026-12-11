@@ -8,7 +8,6 @@ Route-Switch uses YAML or JSON configuration files. All services (CLI, gateway, 
 model_providers:
   openai:
     api_key: "your-key"
-    base_url: "https://api.openai.com/v1"
     models: ["gpt-4o", "gpt-4", "gpt-3.5-turbo"]
     options:
       temperature: 0.2
@@ -75,7 +74,6 @@ Define provider credentials and settings.
 model_providers:
   openai:
     api_key: "your-key"
-    base_url: "https://api.openai.com/v1"
     models: ["gpt-4o", "gpt-4", "gpt-3.5-turbo"]
     options:
       temperature: 0.2
@@ -85,7 +83,7 @@ model_providers:
 | Field | Type | Description |
 |-------|------|-------------|
 | `api_key` | string | Provider API key |
-| `base_url` | string | API base URL |
+| `base_url` | string | Parsed but not used yet: the gollm OpenAI client always calls `api.openai.com`, so this cannot point a provider at another OpenAI-compatible server |
 | `models` | string[] | Available models |
 | `options` | object | Provider-specific options (temperature, etc.) |
 | `rate_limit` | int | Requests per minute limit |

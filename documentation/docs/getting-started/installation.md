@@ -40,7 +40,6 @@ Create a configuration file named `config.yaml`:
 model_providers:
   openai:
     api_key: "your-openai-api-key"
-    base_url: "https://api.openai.com/v1"
     models: ["gpt-4o", "gpt-4", "gpt-3.5-turbo"]
 
 mipro_v2:
