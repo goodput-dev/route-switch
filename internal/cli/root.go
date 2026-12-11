@@ -333,7 +333,7 @@ func init() {
 	rootCmd.Flags().StringVarP(&model, "model", "m", "", "The initial model to work with")
 	rootCmd.Flags().StringVarP(&modelProvider, "provider", "r", "gollm", "Model provider alias (gollm, mock, or a configured provider name)")
 	rootCmd.Flags().StringVar(&templateRef, "template-id", "", "Use a registered template ID for prompt/model defaults")
-	rootCmd.Flags().StringVarP(&configFile, "config", "c", "", "Configuration file path")
+	rootCmd.PersistentFlags().StringVarP(&configFile, "config", "c", "", "Configuration file path")
 	rootCmd.Flags().BoolVarP(&optimizePrompt, "optimize-prompt", "o", false, "Optimize the given prompt for the specified model")
 	rootCmd.Flags().BoolVarP(&findBestModel, "find-best-model", "f", false, "Find the best model and optimized prompt combination")
 	rootCmd.Flags().BoolVarP(&startGateway, "gateway", "g", false, "Start as a gateway server")
