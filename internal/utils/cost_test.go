@@ -150,7 +150,9 @@ func TestCalculateCostWithFallbackPrices(t *testing.T) {
 }
 
 func TestGetModelPricingFallback(t *testing.T) {
-	calculator := NewCostCalculator()
+	// Use a failing HTTP client so this exercises the hardcoded fallback prices
+	// deterministically instead of depending on the live LiteLLM pricing feed.
+	calculator := NewCostCalculator(WithHTTPClient(&http.Client{Transport: &failingRoundTripper{}}))
 
 	tests := []struct {
 		name      string

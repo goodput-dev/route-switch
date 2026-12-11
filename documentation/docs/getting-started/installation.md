@@ -13,7 +13,7 @@ This guide covers how to install and set up Route-Switch on your system.
 Use the installer for a turnkey build:
 
 ```bash
-git clone https://github.com/Skelf-Research/route-switch.git
+git clone https://github.com/goodput-dev/route-switch.git
 cd route-switch
 ./install.sh
 ```
@@ -21,7 +21,7 @@ cd route-switch
 Or build manually:
 
 ```bash
-git clone https://github.com/Skelf-Research/route-switch.git
+git clone https://github.com/goodput-dev/route-switch.git
 cd route-switch
 go build -o route-switch
 ```
@@ -90,7 +90,7 @@ The config manager (`internal/config/manager.go`) overlays the following environ
 | `ROUTE_SWITCH_ANALYTICS_PATH` | Override DuckDB analytics file path |
 | `ROUTE_SWITCH_DATASET_PATH` | Override dataset base path |
 
-This matches the [`env_only`](https://github.com/Skelf-Research/route-switch/blob/main/internal/config/manager.go) secrets posture: nothing is read from a keyring or encrypted file.
+This matches the [`env_only`](https://github.com/goodput-dev/route-switch/blob/main/internal/config/manager.go) secrets posture: nothing is read from a keyring or encrypted file.
 
 ## Makefile Targets
 

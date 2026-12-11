@@ -6,8 +6,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/skelf-research/route-switch/internal/config"
-	"github.com/skelf-research/route-switch/internal/templates"
+	"github.com/goodput-dev/route-switch/internal/config"
+	"github.com/goodput-dev/route-switch/internal/templates"
 	"gopkg.in/yaml.v3"
 )
 

@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/skelf-research/route-switch/internal/config"
-	"github.com/skelf-research/route-switch/internal/packaging"
+	"github.com/goodput-dev/route-switch/internal/config"
+	"github.com/goodput-dev/route-switch/internal/packaging"
 	"github.com/spf13/cobra"
 )
 

@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/skelf-research/route-switch/internal/utils"
+	"github.com/goodput-dev/route-switch/internal/utils"
 	gollm "github.com/teilomillet/gollm"
 	gollmconfig "github.com/teilomillet/gollm/config"
 )

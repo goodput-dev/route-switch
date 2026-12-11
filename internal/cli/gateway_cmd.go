@@ -3,7 +3,7 @@ package cli
 import (
 	"fmt"
 
-	"github.com/skelf-research/route-switch/internal/config"
+	"github.com/goodput-dev/route-switch/internal/config"
 	"github.com/spf13/cobra"
 )
 

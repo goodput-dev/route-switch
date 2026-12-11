@@ -4,8 +4,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/skelf-research/route-switch/internal/models"
-	"github.com/skelf-research/route-switch/internal/utils"
+	"github.com/goodput-dev/route-switch/internal/models"
+	"github.com/goodput-dev/route-switch/internal/utils"
 )
 
 // PromptCombination represents an optimized prompt for a specific model
