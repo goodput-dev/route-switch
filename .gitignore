@@ -34,3 +34,10 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# Build outputs
+/route-switch
+/bin/
+/dist/
+/build/
+documentation/site/
