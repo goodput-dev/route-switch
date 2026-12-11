@@ -45,11 +45,11 @@ func TestExactMatchEvaluationStrategy(t *testing.T) {
 	model := Model{Name: "test-model"}
 
 	tests := []struct {
-		name           string
-		expected       string
-		actual         string
-		wantScore      float64
-		wantCorrect    bool
+		name        string
+		expected    string
+		actual      string
+		wantScore   float64
+		wantCorrect bool
 	}{
 		{
 			name:        "exact match",
@@ -125,12 +125,12 @@ func TestSimilarityEvaluationStrategy(t *testing.T) {
 	model := Model{Name: "test-model"}
 
 	tests := []struct {
-		name           string
-		expected       string
-		actual         string
-		minScore       float64
-		maxScore       float64
-		wantCorrect    bool
+		name        string
+		expected    string
+		actual      string
+		minScore    float64
+		maxScore    float64
+		wantCorrect bool
 	}{
 		{
 			name:        "identical strings",

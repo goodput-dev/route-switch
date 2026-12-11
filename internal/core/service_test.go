@@ -99,4 +99,3 @@ func TestFindBestModel(t *testing.T) {
 
 	// For the mock implementation, we don't expect a specific cost pattern
 }
-

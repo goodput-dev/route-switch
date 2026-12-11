@@ -41,3 +41,8 @@ go.work.sum
 /dist/
 /build/
 documentation/site/
+!docs/assets/
+
+# Local runtime data (datasets, analytics, exported packages)
+/data/
+/packages/

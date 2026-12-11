@@ -12,8 +12,8 @@ type BayesianOptimizer interface {
 
 // PromptOptimizationResult holds the result of prompt optimization
 type PromptOptimizationResult struct {
-	Prompt string
-	Score  float64
+	Prompt   string
+	Score    float64
 	Metadata map[string]interface{}
 }
 

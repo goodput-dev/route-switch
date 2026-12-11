@@ -1,0 +1,46 @@
+# Offline demo config used by scripts/screenshots/run.sh.
+# Everything runs against route-switch's built-in `mock` provider, so no API keys are needed.
+model_providers:
+  mock:
+    models: ["gpt-4", "gpt-3.5-turbo", "claude-2"]
+
+mipro_v2:
+  num_candidates: 3
+  max_bootstrapped_demos: 2
+  num_trials: 6
+  minibatch_size: 3
+  num_instruction_candidates: 3
+
+evaluation:
+  default_strategy: "Similarity"
+
+gateway:
+  strategy: "round_robin"
+  combinations:
+    - id: "support-gpt4"
+      name: "support-primary"
+      template_id: "support-reply"
+      prompt: "You are a support agent. Answer in two sentences."
+      model: "gpt-4"
+      provider: "mock"
+      is_primary: true
+      weight: 70
+      enabled: true
+      fallbacks: ["support-gpt35"]
+      metadata: { optimized: true }
+    - id: "support-gpt35"
+      name: "support-budget"
+      template_id: "support-reply-budget"
+      prompt: "Reply briefly and politely."
+      model: "gpt-3.5-turbo"
+      provider: "mock"
+      weight: 30
+      enabled: true
+      metadata: { optimized: true }
+
+dataset:
+  base_path: "data/prompts"
+
+analytics:
+  driver: "duckdb"
+  path: "data/analytics/metrics.duckdb"

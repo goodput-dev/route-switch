@@ -16,12 +16,12 @@ func NewSimilarityEvaluationStrategy() *SimilarityEvaluationStrategy {
 // Evaluate calculates similarity between expected and actual output
 func (s *SimilarityEvaluationStrategy) Evaluate(prompt string, expectedOutput string, actualOutput string, model Model) (*EvaluationResult, error) {
 	score := calculateSimilarity(expectedOutput, actualOutput)
-	
+
 	return &EvaluationResult{
 		Score:   score,
 		Correct: score >= 0.8, // Consider correct if similarity is 80% or higher
 		Details: map[string]interface{}{
-			"strategy": "similarity",
+			"strategy":         "similarity",
 			"similarity_score": score,
 		},
 	}, nil
@@ -57,17 +57,17 @@ func calculateSimilarity(str1, str2 string) float64 {
 
 	// Jaccard similarity
 	similarity := float64(intersection) / float64(union)
-	
+
 	// Also consider the length difference
 	maxLen := math.Max(float64(len(s1)), float64(len(s2)))
 	if maxLen == 0 {
 		return 1.0
 	}
-	
+
 	lengthSimilarity := 1.0 - math.Abs(float64(len(s1))-float64(len(s2)))/maxLen
-	
+
 	// Weight the similarity scores (50% Jaccard, 50% length similarity)
 	weightedScore := 0.5*similarity + 0.5*lengthSimilarity
-	
+
 	return weightedScore
 }

@@ -1,163 +1,190 @@
-# Route-Switch
+<div align="center">
 
-[![Go Version](https://img.shields.io/badge/Go-1.24+-00ADD8?logo=go&logoColor=white)](https://golang.org)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![GitHub stars](https://img.shields.io/github/stars/goodput-dev/route-switch?style=social)](https://github.com/goodput-dev/route-switch)
+# route-switch
 
-**Intelligent LLM routing with automatic prompt optimization**
+**Route LLM traffic across prompt and model combinations, and let the prompts improve themselves.**
 
-Route-Switch is a production-ready gateway that routes requests across multiple LLM providers, automatically optimizes prompts using MIPROv2, and tracks performance analytics — all through a single OpenAI-compatible API.
+[![CI](https://github.com/goodput-dev/route-switch/actions/workflows/ci.yml/badge.svg)](https://github.com/goodput-dev/route-switch/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/goodput-dev/route-switch/blob/main/LICENSE)
+[![Go 1.24+](https://img.shields.io/badge/go-1.24%2B-00ADD8?logo=go&logoColor=white)](https://github.com/goodput-dev/route-switch/blob/main/go.mod)
+[![Docs](https://img.shields.io/badge/docs-route--switch-informational)](https://github.com/goodput-dev/route-switch/tree/main/documentation/docs)
+
+[Website](https://route-switch.goodput.dev) · [Docs](documentation/docs/index.md) · [Quickstart](#quickstart-in-60-seconds) · [Part of Goodput OSS](#how-it-fits)
+
+</div>
 
 <p align="center">
-  <a href="https://route-switch.goodput.dev"><b>Website</b></a> •
-  <a href="documentation/docs/index.md">Documentation</a> •
-  <a href="https://goodput.dev">Goodput</a>
+  <img src="docs/assets/gateway.png" alt="route-switch gateway starting with two prompt+model combinations, then answering two OpenAI-style chat requests that are routed round-robin to gpt-3.5-turbo and gpt-4" width="900">
 </p>
 
-## Features
+route-switch is a single Go binary that sits in front of your LLM providers. You describe each
+**combination** (a prompt, a model and a provider) in YAML; the gateway serves them behind an
+OpenAI-style `/v1/chat/completions` endpoint, spreads traffic with a load-balancing strategy, records
+every call to a per-template SQLite dataset and a DuckDB analytics store, and re-optimises prompts with
+MIPROv2 using that recorded traffic.
 
-- **Multi-Provider Routing** — OpenAI, Anthropic, Google, Ollama, Cohere, Mistral, and more via [gollm](https://github.com/teilomillet/gollm)
-- **Automatic Prompt Optimization** — MIPROv2 algorithm improves prompts using production traces
-- **OpenAI-Compatible API** — Drop-in replacement with `/v1/chat/completions` endpoint
-- **Smart Load Balancing** — Round-robin, weighted, performance-based, and least-connections strategies
-- **Production Analytics** — DuckDB-backed metrics with per-prompt success rates, latency, and cost tracking
-- **Portable Packages** — Export and import prompt templates with datasets across environments
+## Why route-switch
 
-## Quick Start
+- **Swap prompts and models without touching app code.** Clients call one endpoint; which prompt and model answer is decided by config, a pinned `template_id`, or the load balancer.
+- **Improve prompts from real traffic.** MIPROv2 (instruction candidates, bootstrapped demos, Bayesian search via goptuna) runs from the CLI, at gateway startup, and on a schedule.
+- **Know which combination is earning its keep.** Per-prompt request counts, success rate, latency and cost come out of DuckDB over plain HTTP.
+- **Demote a failing combination automatically.** When a combination's success rate drops below a threshold its weight is halved and its fallbacks are promoted.
+- **Move a tuned prompt between environments.** Export a template, its dataset and an analytics snapshot as one package, and import it elsewhere.
 
-### Install
+## Quickstart in 60 seconds
+
+You need Go 1.24+. The demo config uses route-switch's built-in `mock` provider, so no API keys are needed.
 
 ```bash
-# Clone and build
 git clone https://github.com/goodput-dev/route-switch.git
 cd route-switch
-./install.sh
+go build -o route-switch .
 
-# Or build manually
-go build -o route-switch
+# Start the gateway with two combinations (gpt-4 and gpt-3.5-turbo, round-robin)
+./route-switch --config scripts/screenshots/demo.yaml --provider mock --gateway --addr 127.0.0.1:8080
 ```
 
-### Configure
+In a second terminal:
 
-Create `config.yaml`:
+```bash
+# Send an OpenAI-style request; the gateway picks the combination
+curl -s localhost:8080/v1/chat/completions \
+  -d '{"messages":[{"role":"user","content":"Where is my order?"}]}'
+
+# Pin a request to one combination's template
+curl -s localhost:8080/v1/chat/completions \
+  -d '{"messages":[{"role":"user","content":"Hi"}],"metadata":{"template_id":"support-reply"}}'
+
+# See what each combination has done so far
+curl -s localhost:8080/status
+curl -s localhost:8080/v1/system/analytics
+```
+
+The mock provider answers by echoing the prompt it received (`Response from gpt-4 to prompt: SYSTEM: …`),
+which makes it easy to see which combination and which system prompt served each request.
+Runtime data goes to `./data/` (SQLite datasets and the DuckDB file).
+
+<p align="center">
+  <img src="docs/assets/analytics.png" alt="Analytics endpoints after 20 requests: system totals, per-combination request counts and success rates, and per-template stats from DuckDB" width="900">
+</p>
+
+### Optimise a prompt
+
+Register a template, then run MIPROv2 on it:
+
+```bash
+./route-switch template register --config scripts/screenshots/demo.yaml \
+  --template-id ticket-summary --name "Ticket summary" \
+  --prompt-text "Summarise the ticket from {customer_name} about {issue} in one sentence." \
+  --variables customer_name,issue --default-model gpt-4 --default-provider mock
+
+./route-switch --config scripts/screenshots/demo.yaml --template-id ticket-summary --optimize-prompt
+```
+
+<p align="center">
+  <img src="docs/assets/optimize.png" alt="route-switch registering a template and running --optimize-prompt: six Bayesian trials, then the selected prompt, model and estimated cost" width="900">
+</p>
+
+With the mock provider the "optimised" instruction is just the echo of the optimiser's own meta-prompt;
+against a real model it is the best instruction candidate found. Use `--find-best-model` instead of
+`--optimize-prompt` to search across every model configured for the provider.
+
+### Use a real provider
+
+Put the provider in your config and give each combination that provider's name. The key can come from the
+config or from the environment (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `ROUTE_SWITCH_<PROVIDER>_API_KEY`):
 
 ```yaml
 model_providers:
   openai:
-    api_key: "sk-..."
-    models: ["gpt-4o", "gpt-4", "gpt-3.5-turbo"]
+    models: ["gpt-4o-mini", "gpt-4o"]
 
 gateway:
-  addr: ":8080"
-  strategy: "round_robin"
-
-dataset:
-  base_path: "data/prompts"
+  strategy: "performance_based"
+  combinations:
+    - id: "support"
+      template_id: "support-reply"
+      prompt: "You are a support agent. Answer in two sentences."
+      model: "gpt-4o-mini"
+      provider: "openai"
+      weight: 10
+      enabled: true
 ```
-
-### Run
 
 ```bash
-# Start the gateway
-./route-switch --config config.yaml --gateway
-
-# Or optimize a prompt
-./route-switch --config config.yaml \
-  --prompt "Write a poem about programming" \
-  --model gpt-4 \
-  --optimize-prompt
+export OPENAI_API_KEY=sk-...
+./route-switch --config config.yaml --provider openai --gateway --addr :8080
 ```
 
-## Gateway API
+One gateway process serves one provider alias (the `--provider` flag), and combinations need a `weight`
+above zero to be selected. See [`example-config.yaml`](example-config.yaml) for every section.
 
-Send OpenAI-compatible requests:
+## Features
+
+| Area | What you get |
+|---|---|
+| **Gateway** | `POST /v1/chat/completions` (OpenAI request/response shape, `stream: true` as SSE); `{var}` substitution from a `variables` object; route by `metadata.combination_id`, `metadata.template_id` or `model`; per-request `metadata.model` / `metadata.provider` overrides |
+| **Load balancing** | `round_robin`, `random`, `weighted_round_robin`, `least_connections`, `performance_based` |
+| **Fallbacks** | Per-combination `fallbacks`; below `gateway.fallback_threshold` success rate (after 10 requests) the combination's weight is halved and its fallbacks gain weight |
+| **Prompt optimisation** | MIPROv2 with goptuna Bayesian search: `--optimize-prompt`, `--find-best-model`, at gateway startup for combinations not marked `optimized: true`, and in the background on `gateway.optimization.interval_seconds` |
+| **Evaluation** | `similarity` (default), `keyword`, `exact`; set in config, per template, or with `--evaluation-strategy` |
+| **Providers** | Built-in `mock`, plus OpenAI, Anthropic, Google, Cohere, Mistral, Hugging Face and Ollama through [gollm](https://github.com/teilomillet/gollm); per-provider `rate_limit` (requests per minute) |
+| **Prompt registry** | `template register` / `template list`; manifests under `dataset.base_path`; use a template's prompt, model and provider with `--template-id` |
+| **Datasets** | Every gateway and optimiser call stored in a per-template SQLite file (`data/prompts/<template>.db`), capped by `dataset.max_records` |
+| **Analytics** | DuckDB store (`analytics.path`); `GET /status`, `GET /v1/system/analytics`, `GET /v1/prompts/{id}/stats`, `GET /health`, `GET /health/storage` |
+| **Packages** | `package export` (manifest, dataset, recent logs as JSONL, optional DuckDB snapshot) and `package import` |
+| **Cost** | Per-call cost estimates from LiteLLM's public pricing table, with a fallback per-token estimate |
+
+### Known limitations
+
+- `base_url` in `model_providers` is parsed but not used: the gollm OpenAI client always calls
+  `api.openai.com`, so route-switch cannot yet target an OpenAI-compatible server such as simllm or a
+  local proxy. That is why the screenshots use the built-in `mock` provider.
+- The token counts the gateway reports are estimates (about four characters per token).
+
+## How it fits
+
+route-switch is part of the Goodput open-source toolkit.
+
+| tool | what it does |
+|---|---|
+| **[ultrallm](https://github.com/goodput-dev/ultrallm)** | Run every LLM provider behind one gateway your security team will approve: OpenAI-compatible, virtual keys, budgets, caching, guardrails, tamper-evident audit and signed builds. |
+| **[LMStore](https://github.com/goodput-dev/lmstore)** | See what your models actually did: store every trace over OTLP and query it with **LMQL**, a query language built for LLM traces. |
+| **[simllm](https://github.com/goodput-dev/simllm)** | Test your LLM stack without paying for tokens: a synthetic provider with realistic streaming, latency, refusals and errors, fully offline. |
+| **[lmdistill](https://github.com/goodput-dev/lmdistill)** | Research automated distillation end to end: find the workloads worth distilling, generate data from a teacher, train a student and check it before it ships. |
+| **route-switch** (this repo) | Route across providers and let prompts improve themselves: an OpenAI-compatible router with MIPROv2 prompt optimisation and per-route analytics. |
+| **[goodput](https://goodput.dev)** CLI | Goodput's outcome router: point any OpenAI SDK at it and every request is routed by what actually got the job done. |
+
+route-switch works at the prompt layer: it decides which prompt and model answer a request and tunes the
+prompt from recorded traffic, while ultrallm handles provider access, keys and policy, and LMStore keeps
+the traces.
+
+## Docs and configuration
+
+- [Installation](documentation/docs/getting-started/installation.md) and [quickstart](documentation/docs/getting-started/quickstart.md)
+- [Gateway](documentation/docs/user-guide/gateway.md), [templates](documentation/docs/user-guide/templates.md), [optimisation](documentation/docs/user-guide/optimization.md) and [packages](documentation/docs/user-guide/packages.md)
+- Reference: [configuration](documentation/docs/reference/configuration.md), [CLI](documentation/docs/reference/cli.md), [HTTP API](documentation/docs/reference/api.md), [architecture](documentation/docs/architecture.md)
+
+Build the docs site locally with `pip install -r documentation/requirements.txt && mkdocs serve -f documentation/mkdocs.yml`.
+
+## Contributing
+
+Issues and pull requests are welcome. Before opening a PR:
 
 ```bash
-curl http://localhost:8080/v1/chat/completions \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "gpt-4",
-    "messages": [{"role": "user", "content": "Hello!"}]
-  }'
+gofmt -l .          # must print nothing
+go vet ./...
+go test ./...
 ```
 
-With template variables:
+To regenerate the screenshots in `docs/assets/` (offline; needs `jq` and a headless Chromium), run
+`scripts/screenshots/run.sh`.
 
-```json
-{
-  "model": "gpt-4",
-  "messages": [{"role": "user", "content": "Help me"}],
-  "variables": {
-    "customer_name": "Jordan",
-    "issue": "account locked"
-  }
-}
-```
+## Security
 
-### Endpoints
+Please report vulnerabilities privately through
+[GitHub security advisories](https://github.com/goodput-dev/route-switch/security/advisories/new) rather than in a public issue.
 
-| Endpoint | Description |
-|----------|-------------|
-| `POST /v1/chat/completions` | OpenAI-compatible inference |
-| `GET /status` | All prompt/model combinations with metrics |
-| `GET /v1/prompts/{id}/stats` | Stats for a specific template |
-| `GET /v1/system/analytics` | Global analytics |
-| `GET /health` | Health check |
+## Licence
 
-## CLI Reference
-
-```bash
-# Register a prompt template
-./route-switch template register \
-  --template-id support-flow \
-  --name "Support Flow" \
-  --prompt-file prompts/support.txt \
-  --variables customer_name,ticket_id \
-  --config config.yaml
-
-# List templates
-./route-switch template list --config config.yaml
-
-# Find the best model for a prompt
-./route-switch --config config.yaml \
-  --prompt "Summarize this article" \
-  --find-best-model
-
-# Export a portable package
-./route-switch package export \
-  --template-id support-flow \
-  --output-dir packages \
-  --include-analytics
-
-# Import a package
-./route-switch package import \
-  --path packages/support-flow-20241208-104500 \
-  --config config.yaml
-```
-
-## Documentation
-
-- [Architecture](documentation/docs/architecture.md)
-- [Configuration](documentation/docs/reference/configuration.md)
-- [CLI Usage](documentation/docs/reference/cli.md)
-- [API Reference](documentation/docs/reference/api.md)
-- [Evaluation & Optimization](documentation/docs/user-guide/optimization.md)
-
-## License
-
-[MIT](LICENSE)
-
----
-
-## Part of Goodput OSS
-
-`route-switch` is part of **[Goodput](https://goodput.dev)** open source.
-
-🌐 [Website](https://route-switch.goodput.dev) · 📚 [Documentation](documentation/docs/index.md) · 🔬 [Goodput](https://goodput.dev)
-
-**Related projects:**
-
-- [ultrallm](https://ultrallm.goodput.dev)
-- [LMStore](https://lmstore.goodput.dev)
-- [simllm](https://simllm.goodput.dev)
-- [lmdistill](https://lmdistill.goodput.dev)
+MIT, © Goodput. See [LICENSE](LICENSE).
