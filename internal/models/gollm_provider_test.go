@@ -293,12 +293,12 @@ func TestGollmProviderDetectProviderTypeFallback(t *testing.T) {
 		modelName string
 		expected  string
 	}{
-		{"gpt-4-custom-suffix", "openai"},          // Contains "gpt-"
-		{"o1-mini-custom", "openai"},               // Contains "o1-"
-		{"claude-instant-v1", "anthropic"},         // Contains "claude-"
-		{"gemini-flash-exp", "google"},             // Contains "gemini-"
-		{"command-light-custom", "cohere"},         // Contains "command-"
-		{"unknown-random-model", "openai"},         // Default fallback
+		{"gpt-4-custom-suffix", "openai"},  // Contains "gpt-"
+		{"o1-mini-custom", "openai"},       // Contains "o1-"
+		{"claude-instant-v1", "anthropic"}, // Contains "claude-"
+		{"gemini-flash-exp", "google"},     // Contains "gemini-"
+		{"command-light-custom", "cohere"}, // Contains "command-"
+		{"unknown-random-model", "openai"}, // Default fallback
 	}
 
 	for _, tt := range heuristicTests {

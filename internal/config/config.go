@@ -26,11 +26,11 @@ type Config struct {
 
 // GatewayConfig holds gateway-specific configuration
 type GatewayConfig struct {
-	Addr         string                    `json:"addr" yaml:"addr"`
-	Strategy     string                    `json:"strategy" yaml:"strategy"`
-	Combinations []PromptCombinationConfig `json:"combinations" yaml:"combinations"`
-	Optimization OptimizationConfig        `json:"optimization" yaml:"optimization"`
-	FallbackThreshold float64              `json:"fallback_threshold" yaml:"fallback_threshold"`
+	Addr              string                    `json:"addr" yaml:"addr"`
+	Strategy          string                    `json:"strategy" yaml:"strategy"`
+	Combinations      []PromptCombinationConfig `json:"combinations" yaml:"combinations"`
+	Optimization      OptimizationConfig        `json:"optimization" yaml:"optimization"`
+	FallbackThreshold float64                   `json:"fallback_threshold" yaml:"fallback_threshold"`
 }
 
 // PromptCombinationConfig holds configuration for a prompt+model combination

@@ -8,7 +8,7 @@ import (
 
 // GoptunaBayesianOptimizer wraps the goptuna library to implement our BayesianOptimizer interface
 type GoptunaBayesianOptimizer struct {
-	study *goptuna.Study
+	study  *goptuna.Study
 	config map[string]interface{}
 }
 
@@ -42,7 +42,7 @@ func (g *GoptunaBayesianOptimizer) Optimize(searchSpace map[string]interface{}, 
 	objective := func(trial goptuna.Trial) (float64, error) {
 		// Extract parameters based on search space definition
 		params := make(map[string]interface{})
-		
+
 		for key, value := range searchSpace {
 			switch v := value.(type) {
 			case map[string]interface{}:
@@ -81,13 +81,13 @@ func (g *GoptunaBayesianOptimizer) Optimize(searchSpace map[string]interface{}, 
 				}
 			}
 		}
-		
+
 		// Call the objective function with these parameters
 		score, err := objectiveFn(params)
 		if err != nil {
 			return 0, err
 		}
-		
+
 		// Since goptuna minimizes by default and we want to maximize score,
 		// we return the negative score for maximization
 		return -score, nil

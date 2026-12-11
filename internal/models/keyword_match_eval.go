@@ -24,28 +24,28 @@ func (k *KeywordMatchEvaluationStrategy) Evaluate(prompt string, expectedOutput 
 		// Extract keywords by taking significant words from expected output
 		keywords = extractKeywords(expectedOutput)
 	}
-	
+
 	actualOutputLower := strings.ToLower(actualOutput)
-	
+
 	matchedKeywords := 0
 	for _, keyword := range keywords {
 		if strings.Contains(actualOutputLower, strings.ToLower(keyword)) {
 			matchedKeywords++
 		}
 	}
-	
+
 	score := 0.0
 	if len(keywords) > 0 {
 		score = float64(matchedKeywords) / float64(len(keywords))
 	}
-	
+
 	return &EvaluationResult{
 		Score:   score,
 		Correct: score >= 0.7, // Consider correct if 70% or more keywords match
 		Details: map[string]interface{}{
-			"strategy": "keyword_match",
+			"strategy":         "keyword_match",
 			"matched_keywords": matchedKeywords,
-			"total_keywords": len(keywords),
+			"total_keywords":   len(keywords),
 		},
 	}, nil
 }
@@ -59,7 +59,7 @@ func (k *KeywordMatchEvaluationStrategy) Name() string {
 func extractKeywords(text string) []string {
 	// Convert to lowercase and split into words
 	words := strings.Fields(strings.ToLower(text))
-	
+
 	// Filter out common stop words and return significant words
 	stopWords := map[string]bool{
 		"the": true, "a": true, "an": true, "and": true, "or": true, "but": true,
@@ -69,7 +69,7 @@ func extractKeywords(text string) []string {
 		"do": true, "does": true, "did": true, "will": true, "would": true, "could": true,
 		"should": true, "may": true, "might": true, "must": true, "can": true,
 	}
-	
+
 	var keywords []string
 	for _, word := range words {
 		// Remove punctuation
@@ -78,6 +78,6 @@ func extractKeywords(text string) []string {
 			keywords = append(keywords, word)
 		}
 	}
-	
+
 	return keywords
 }

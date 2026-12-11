@@ -122,8 +122,8 @@ type mockOptimizer struct{}
 
 func (m *mockOptimizer) OptimizePrompt(basePrompt string, model models.Model, examples []models.Example) (*optimizer.PromptOptimizationResult, error) {
 	return &optimizer.PromptOptimizationResult{
-		Prompt: "Optimized: " + basePrompt,
-		Score:  0.8,
+		Prompt:   "Optimized: " + basePrompt,
+		Score:    0.8,
 		Metadata: map[string]interface{}{"test": true},
 	}, nil
 }

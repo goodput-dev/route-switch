@@ -15,18 +15,18 @@ const LiteLLMPricingURL = "https://raw.githubusercontent.com/BerriAI/litellm/mai
 
 // ModelPricing holds pricing information for a model from LiteLLM
 type ModelPricing struct {
-	InputCostPerToken             float64 `json:"input_cost_per_token"`
-	OutputCostPerToken            float64 `json:"output_cost_per_token"`
-	MaxInputTokens                int     `json:"max_input_tokens"`
-	MaxOutputTokens               int     `json:"max_output_tokens"`
-	MaxTokens                     int     `json:"max_tokens"`
-	LiteLLMProvider               string  `json:"litellm_provider"`
-	Mode                          string  `json:"mode"`
-	CacheCreationInputTokenCost   float64 `json:"cache_creation_input_token_cost,omitempty"`
-	CacheReadInputTokenCost       float64 `json:"cache_read_input_token_cost,omitempty"`
-	SupportsVision                bool    `json:"supports_vision,omitempty"`
-	SupportsFunctionCalling       bool    `json:"supports_function_calling,omitempty"`
-	SupportsParallelFunctionCalling bool  `json:"supports_parallel_function_calling,omitempty"`
+	InputCostPerToken               float64 `json:"input_cost_per_token"`
+	OutputCostPerToken              float64 `json:"output_cost_per_token"`
+	MaxInputTokens                  int     `json:"max_input_tokens"`
+	MaxOutputTokens                 int     `json:"max_output_tokens"`
+	MaxTokens                       int     `json:"max_tokens"`
+	LiteLLMProvider                 string  `json:"litellm_provider"`
+	Mode                            string  `json:"mode"`
+	CacheCreationInputTokenCost     float64 `json:"cache_creation_input_token_cost,omitempty"`
+	CacheReadInputTokenCost         float64 `json:"cache_read_input_token_cost,omitempty"`
+	SupportsVision                  bool    `json:"supports_vision,omitempty"`
+	SupportsFunctionCalling         bool    `json:"supports_function_calling,omitempty"`
+	SupportsParallelFunctionCalling bool    `json:"supports_parallel_function_calling,omitempty"`
 }
 
 // CostCalculator provides methods for calculating model costs using LiteLLM pricing
@@ -80,8 +80,8 @@ func initFallbackPrices() map[string]ModelPricing {
 	return map[string]ModelPricing{
 		// OpenAI models
 		"gpt-4o": {
-			InputCostPerToken:  0.0000025,  // $2.50 per 1M tokens
-			OutputCostPerToken: 0.00001,    // $10 per 1M tokens
+			InputCostPerToken:  0.0000025, // $2.50 per 1M tokens
+			OutputCostPerToken: 0.00001,   // $10 per 1M tokens
 			MaxInputTokens:     128000,
 			MaxOutputTokens:    16384,
 			LiteLLMProvider:    "openai",
@@ -96,40 +96,40 @@ func initFallbackPrices() map[string]ModelPricing {
 			Mode:               "chat",
 		},
 		"gpt-4-turbo": {
-			InputCostPerToken:  0.00001,    // $10 per 1M tokens
-			OutputCostPerToken: 0.00003,    // $30 per 1M tokens
+			InputCostPerToken:  0.00001, // $10 per 1M tokens
+			OutputCostPerToken: 0.00003, // $30 per 1M tokens
 			MaxInputTokens:     128000,
 			MaxOutputTokens:    4096,
 			LiteLLMProvider:    "openai",
 			Mode:               "chat",
 		},
 		"gpt-4": {
-			InputCostPerToken:  0.00003,    // $30 per 1M tokens
-			OutputCostPerToken: 0.00006,    // $60 per 1M tokens
+			InputCostPerToken:  0.00003, // $30 per 1M tokens
+			OutputCostPerToken: 0.00006, // $60 per 1M tokens
 			MaxInputTokens:     8192,
 			MaxOutputTokens:    8192,
 			LiteLLMProvider:    "openai",
 			Mode:               "chat",
 		},
 		"gpt-3.5-turbo": {
-			InputCostPerToken:  0.0000005,  // $0.50 per 1M tokens
-			OutputCostPerToken: 0.0000015,  // $1.50 per 1M tokens
+			InputCostPerToken:  0.0000005, // $0.50 per 1M tokens
+			OutputCostPerToken: 0.0000015, // $1.50 per 1M tokens
 			MaxInputTokens:     16385,
 			MaxOutputTokens:    4096,
 			LiteLLMProvider:    "openai",
 			Mode:               "chat",
 		},
 		"o1": {
-			InputCostPerToken:  0.000015,   // $15 per 1M tokens
-			OutputCostPerToken: 0.00006,    // $60 per 1M tokens
+			InputCostPerToken:  0.000015, // $15 per 1M tokens
+			OutputCostPerToken: 0.00006,  // $60 per 1M tokens
 			MaxInputTokens:     200000,
 			MaxOutputTokens:    100000,
 			LiteLLMProvider:    "openai",
 			Mode:               "chat",
 		},
 		"o1-mini": {
-			InputCostPerToken:  0.000003,   // $3 per 1M tokens
-			OutputCostPerToken: 0.000012,   // $12 per 1M tokens
+			InputCostPerToken:  0.000003, // $3 per 1M tokens
+			OutputCostPerToken: 0.000012, // $12 per 1M tokens
 			MaxInputTokens:     128000,
 			MaxOutputTokens:    65536,
 			LiteLLMProvider:    "openai",
@@ -137,24 +137,24 @@ func initFallbackPrices() map[string]ModelPricing {
 		},
 		// Anthropic models
 		"claude-3-5-sonnet-20241022": {
-			InputCostPerToken:  0.000003,   // $3 per 1M tokens
-			OutputCostPerToken: 0.000015,   // $15 per 1M tokens
+			InputCostPerToken:  0.000003, // $3 per 1M tokens
+			OutputCostPerToken: 0.000015, // $15 per 1M tokens
 			MaxInputTokens:     200000,
 			MaxOutputTokens:    8192,
 			LiteLLMProvider:    "anthropic",
 			Mode:               "chat",
 		},
 		"claude-3-opus-20240229": {
-			InputCostPerToken:  0.000015,   // $15 per 1M tokens
-			OutputCostPerToken: 0.000075,   // $75 per 1M tokens
+			InputCostPerToken:  0.000015, // $15 per 1M tokens
+			OutputCostPerToken: 0.000075, // $75 per 1M tokens
 			MaxInputTokens:     200000,
 			MaxOutputTokens:    4096,
 			LiteLLMProvider:    "anthropic",
 			Mode:               "chat",
 		},
 		"claude-3-sonnet-20240229": {
-			InputCostPerToken:  0.000003,   // $3 per 1M tokens
-			OutputCostPerToken: 0.000015,   // $15 per 1M tokens
+			InputCostPerToken:  0.000003, // $3 per 1M tokens
+			OutputCostPerToken: 0.000015, // $15 per 1M tokens
 			MaxInputTokens:     200000,
 			MaxOutputTokens:    4096,
 			LiteLLMProvider:    "anthropic",
@@ -445,17 +445,17 @@ func normalizeModelName(name string) string {
 
 // CostBreakdown provides a detailed cost breakdown
 type CostBreakdown struct {
-	InputCost       float64 `json:"input_cost"`
-	OutputCost      float64 `json:"output_cost"`
-	CacheWriteCost  float64 `json:"cache_write_cost,omitempty"`
-	CacheReadCost   float64 `json:"cache_read_cost,omitempty"`
-	TotalCost       float64 `json:"total_cost"`
-	InputTokens     int     `json:"input_tokens"`
-	OutputTokens    int     `json:"output_tokens"`
-	CacheWriteTokens int    `json:"cache_write_tokens,omitempty"`
-	CacheReadTokens  int    `json:"cache_read_tokens,omitempty"`
-	Model           string  `json:"model"`
-	Provider        string  `json:"provider"`
+	InputCost        float64 `json:"input_cost"`
+	OutputCost       float64 `json:"output_cost"`
+	CacheWriteCost   float64 `json:"cache_write_cost,omitempty"`
+	CacheReadCost    float64 `json:"cache_read_cost,omitempty"`
+	TotalCost        float64 `json:"total_cost"`
+	InputTokens      int     `json:"input_tokens"`
+	OutputTokens     int     `json:"output_tokens"`
+	CacheWriteTokens int     `json:"cache_write_tokens,omitempty"`
+	CacheReadTokens  int     `json:"cache_read_tokens,omitempty"`
+	Model            string  `json:"model"`
+	Provider         string  `json:"provider"`
 }
 
 // CalculateCostBreakdown provides a detailed cost breakdown for a model call

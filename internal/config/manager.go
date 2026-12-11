@@ -91,11 +91,11 @@ func (scm *SimpleConfigManager) applyEnvironmentOverrides() {
 
 	// Also check for common provider environment variables as fallback
 	providerEnvMappings := map[string][]string{
-		"openai":     {"OPENAI_API_KEY"},
-		"anthropic":  {"ANTHROPIC_API_KEY"},
-		"google":     {"GOOGLE_API_KEY", "GEMINI_API_KEY"},
-		"cohere":     {"COHERE_API_KEY"},
-		"mistral":    {"MISTRAL_API_KEY"},
+		"openai":      {"OPENAI_API_KEY"},
+		"anthropic":   {"ANTHROPIC_API_KEY"},
+		"google":      {"GOOGLE_API_KEY", "GEMINI_API_KEY"},
+		"cohere":      {"COHERE_API_KEY"},
+		"mistral":     {"MISTRAL_API_KEY"},
 		"huggingface": {"HUGGINGFACE_API_KEY", "HF_API_KEY"},
 	}
 

@@ -16,18 +16,18 @@ type Model struct {
 
 // Common errors with sentinel values for easy comparison
 var (
-	ErrNotFound             = errors.New("not found")
-	ErrInvalidInput         = errors.New("invalid input")
-	ErrProviderNotAvailable = errors.New("provider not available")
-	ErrModelNotFound        = errors.New("model not found")
-	ErrEmptyPrompt          = errors.New("prompt cannot be empty")
-	ErrEmptyModelName       = errors.New("model name cannot be empty")
-	ErrNegativeTokens       = errors.New("token count cannot be negative")
+	ErrNotFound               = errors.New("not found")
+	ErrInvalidInput           = errors.New("invalid input")
+	ErrProviderNotAvailable   = errors.New("provider not available")
+	ErrModelNotFound          = errors.New("model not found")
+	ErrEmptyPrompt            = errors.New("prompt cannot be empty")
+	ErrEmptyModelName         = errors.New("model name cannot be empty")
+	ErrNegativeTokens         = errors.New("token count cannot be negative")
 	ErrProviderNotInitialized = errors.New("provider not initialized")
-	ErrAPIKeyMissing        = errors.New("API key is missing")
-	ErrRateLimited          = errors.New("rate limited by provider")
-	ErrContextLengthExceeded = errors.New("context length exceeded")
-	ErrInvalidResponse      = errors.New("invalid response from provider")
+	ErrAPIKeyMissing          = errors.New("API key is missing")
+	ErrRateLimited            = errors.New("rate limited by provider")
+	ErrContextLengthExceeded  = errors.New("context length exceeded")
+	ErrInvalidResponse        = errors.New("invalid response from provider")
 )
 
 // ModelError wraps errors with additional context

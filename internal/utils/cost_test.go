@@ -221,12 +221,12 @@ func TestFindCheapestModel(t *testing.T) {
 	calculator := NewCostCalculator()
 
 	tests := []struct {
-		name           string
-		models         []string
-		prompt         string
-		wantErr        bool
-		expectedModel  string // Empty means just check it's one of the models
-		checkCheapest  func(model string) bool
+		name          string
+		models        []string
+		prompt        string
+		wantErr       bool
+		expectedModel string // Empty means just check it's one of the models
+		checkCheapest func(model string) bool
 	}{
 		{
 			name:          "Find cheapest among OpenAI models",
@@ -365,11 +365,11 @@ func TestGetMaxTokens(t *testing.T) {
 	calculator := NewCostCalculator()
 
 	tests := []struct {
-		name          string
-		model         string
-		wantErr       bool
-		minInputMax   int
-		minOutputMax  int
+		name         string
+		model        string
+		wantErr      bool
+		minInputMax  int
+		minOutputMax int
 	}{
 		{
 			name:         "GPT-4 max tokens",
@@ -661,16 +661,16 @@ func TestOllamaFreePricing(t *testing.T) {
 
 func TestModelPricingStruct(t *testing.T) {
 	pricing := ModelPricing{
-		InputCostPerToken:              0.00003,
-		OutputCostPerToken:             0.00006,
-		MaxInputTokens:                 8192,
-		MaxOutputTokens:                4096,
-		LiteLLMProvider:                "openai",
-		Mode:                           "chat",
-		CacheCreationInputTokenCost:    0.00001,
-		CacheReadInputTokenCost:        0.000001,
-		SupportsVision:                 true,
-		SupportsFunctionCalling:        true,
+		InputCostPerToken:               0.00003,
+		OutputCostPerToken:              0.00006,
+		MaxInputTokens:                  8192,
+		MaxOutputTokens:                 4096,
+		LiteLLMProvider:                 "openai",
+		Mode:                            "chat",
+		CacheCreationInputTokenCost:     0.00001,
+		CacheReadInputTokenCost:         0.000001,
+		SupportsVision:                  true,
+		SupportsFunctionCalling:         true,
 		SupportsParallelFunctionCalling: true,
 	}
 

@@ -103,10 +103,10 @@ func TestImporterImportRequiresOverwrite(t *testing.T) {
 	}
 
 	templateManifest := templates.Manifest{
-		ID:         "support-flow",
-		Prompt:     "Hi",
-		CreatedAt:  time.Now(),
-		UpdatedAt:  time.Now(),
+		ID:        "support-flow",
+		Prompt:    "Hi",
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
 	}
 	writeYAMLHelper(t, filepath.Join(pkgDir, "manifest.yaml"), templateManifest)
 
