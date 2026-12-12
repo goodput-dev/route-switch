@@ -83,9 +83,9 @@ model_providers:
 | Field | Type | Description |
 |-------|------|-------------|
 | `api_key` | string | Provider API key |
-| `base_url` | string | Parsed but not used yet: the gollm OpenAI client always calls `api.openai.com`, so this cannot point a provider at another OpenAI-compatible server |
+| `base_url` | string | API root of an OpenAI-compatible server, e.g. `http://127.0.0.1:8080/v1` (simllm, vLLM, a local proxy). When set, route-switch posts to `<base_url>/chat/completions` itself instead of going through gollm; the model belongs to this provider if it is listed in `models`, or if this is the only provider configured |
 | `models` | string[] | Available models |
-| `options` | object | Provider-specific options (temperature, etc.) |
+| `options` | object | Parsed but not used yet |
 | `rate_limit` | int | Requests per minute limit |
 
 **Provider Selection:**

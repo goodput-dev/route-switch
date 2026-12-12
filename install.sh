@@ -1,143 +1,94 @@
-#!/bin/bash
+#!/bin/sh
+# Install route-switch from a GitHub release.
+#
+#   curl -fsSL https://raw.githubusercontent.com/goodput-dev/route-switch/main/install.sh | sh
+#
+# Environment:
+#   INSTALL_DIR   where to put the binary (default: ~/.local/bin)
+#   VERSION       release tag to install, e.g. v0.1.0 (default: latest)
+#   ROUTE_SWITCH_DOWNLOAD_URL  base URL of the release assets (default: GitHub)
+#
+# Supported: Linux (glibc) and macOS, amd64 and arm64. For anything else use
+#   go install github.com/goodput-dev/route-switch@latest
+set -eu
 
-set -e
+REPO="goodput-dev/route-switch"
+BIN="route-switch"
 
-# Colors for output
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-NC='\033[0m' # No Color
-
-# Default installation directory
-INSTALL_DIR="${INSTALL_DIR:-/usr/local/bin}"
-BINARY_NAME="route-switch"
-
-print_status() {
-    echo -e "${GREEN}[INFO]${NC} $1"
-}
-
-print_warning() {
-    echo -e "${YELLOW}[WARN]${NC} $1"
-}
-
-print_error() {
-    echo -e "${RED}[ERROR]${NC} $1"
-}
-
-# Check if Go is installed
-check_go() {
-    if ! command -v go &> /dev/null; then
-        print_error "Go is not installed. Please install Go 1.24+ from https://golang.org/dl/"
-        exit 1
-    fi
-
-    GO_VERSION=$(go version | grep -oP 'go\K[0-9]+\.[0-9]+')
-    REQUIRED_VERSION="1.24"
-
-    if [ "$(printf '%s\n' "$REQUIRED_VERSION" "$GO_VERSION" | sort -V | head -n1)" != "$REQUIRED_VERSION" ]; then
-        print_error "Go version $GO_VERSION is installed, but $REQUIRED_VERSION+ is required"
-        exit 1
-    fi
-
-    print_status "Go version $GO_VERSION detected"
-}
-
-# Download dependencies
-download_deps() {
-    print_status "Downloading dependencies..."
-    go mod download
-    go mod tidy
-    print_status "Dependencies downloaded successfully"
-}
-
-# Build the binary
-build_binary() {
-    print_status "Building $BINARY_NAME..."
-    go build -o "$BINARY_NAME"
-    print_status "Build completed successfully"
-}
-
-# Install the binary
-install_binary() {
-    print_status "Installing $BINARY_NAME to $INSTALL_DIR..."
-
-    if [ ! -d "$INSTALL_DIR" ]; then
-        print_warning "Directory $INSTALL_DIR does not exist. Creating it..."
-        sudo mkdir -p "$INSTALL_DIR"
-    fi
-
-    if [ -w "$INSTALL_DIR" ]; then
-        cp "$BINARY_NAME" "$INSTALL_DIR/"
-    else
-        print_warning "Elevated permissions required to install to $INSTALL_DIR"
-        sudo cp "$BINARY_NAME" "$INSTALL_DIR/"
-    fi
-
-    print_status "$BINARY_NAME installed successfully to $INSTALL_DIR/$BINARY_NAME"
-}
-
-# Show usage
 usage() {
-    echo "Usage: $0 [OPTIONS]"
-    echo ""
-    echo "Options:"
-    echo "  --build-only    Only build the binary, do not install"
-    echo "  --install-dir   Specify installation directory (default: /usr/local/bin)"
-    echo "  --help          Show this help message"
-    echo ""
-    echo "Environment variables:"
-    echo "  INSTALL_DIR     Installation directory (default: /usr/local/bin)"
-    echo ""
-    echo "Examples:"
-    echo "  $0                           # Build and install to /usr/local/bin"
-    echo "  $0 --build-only              # Only build, don't install"
-    echo "  $0 --install-dir ~/bin       # Install to ~/bin"
-    echo "  INSTALL_DIR=~/.local/bin $0  # Install to ~/.local/bin"
+  sed -n '2,12p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//' || true
+  echo "Options: --help    show this help"
 }
 
-# Parse arguments
-BUILD_ONLY=false
-while [[ $# -gt 0 ]]; do
-    case $1 in
-        --build-only)
-            BUILD_ONLY=true
-            shift
-            ;;
-        --install-dir)
-            INSTALL_DIR="$2"
-            shift 2
-            ;;
-        --help|-h)
-            usage
-            exit 0
-            ;;
-        *)
-            print_error "Unknown option: $1"
-            usage
-            exit 1
-            ;;
-    esac
-done
+case "${1:-}" in
+  -h|--help) usage; exit 0 ;;
+  "") ;;
+  *) echo "install.sh: unknown option: $1" >&2; exit 2 ;;
+esac
 
-# Main execution
-main() {
-    print_status "Starting $BINARY_NAME installation..."
+say() { printf 'route-switch: %s\n' "$*"; }
+die() { printf 'route-switch: error: %s\n' "$*" >&2; exit 1; }
 
-    # Change to script directory
-    cd "$(dirname "$0")"
+need() { command -v "$1" >/dev/null 2>&1 || die "$1 is required"; }
+need curl
+need tar
+need uname
 
-    check_go
-    download_deps
-    build_binary
+os=$(uname -s)
+case "$os" in
+  Linux) os=linux ;;
+  Darwin) os=darwin ;;
+  *) die "no prebuilt binary for $os; use: go install github.com/$REPO@latest" ;;
+esac
 
-    if [ "$BUILD_ONLY" = false ]; then
-        install_binary
-        echo ""
-        print_status "Installation complete! Run '$BINARY_NAME --help' to get started."
-    else
-        echo ""
-        print_status "Build complete! Binary available at ./$BINARY_NAME"
-    fi
-}
+arch=$(uname -m)
+case "$arch" in
+  x86_64|amd64) arch=amd64 ;;
+  aarch64|arm64) arch=arm64 ;;
+  *) die "no prebuilt binary for $arch; use: go install github.com/$REPO@latest" ;;
+esac
 
-main
+if [ "$os" = linux ] && [ -e /etc/alpine-release ]; then
+  die "the Linux binaries need glibc (Alpine uses musl); use the Docker image ghcr.io/$REPO or go install"
+fi
+
+version="${VERSION:-latest}"
+if [ -n "${ROUTE_SWITCH_DOWNLOAD_URL:-}" ]; then
+  base="$ROUTE_SWITCH_DOWNLOAD_URL"
+elif [ "$version" = latest ]; then
+  base="https://github.com/$REPO/releases/latest/download"
+else
+  base="https://github.com/$REPO/releases/download/$version"
+fi
+
+asset="$BIN-$os-$arch.tar.gz"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT INT TERM
+
+say "downloading $asset ($version)"
+curl -fsSL "$base/$asset" -o "$tmp/$asset" || die "download failed: $base/$asset"
+curl -fsSL "$base/$asset.sha256" -o "$tmp/$asset.sha256" || die "download failed: $base/$asset.sha256"
+
+expected=$(awk '{print $1}' "$tmp/$asset.sha256")
+if command -v sha256sum >/dev/null 2>&1; then
+  actual=$(sha256sum "$tmp/$asset" | awk '{print $1}')
+elif command -v shasum >/dev/null 2>&1; then
+  actual=$(shasum -a 256 "$tmp/$asset" | awk '{print $1}')
+else
+  die "sha256sum or shasum is required to verify the download"
+fi
+[ "$expected" = "$actual" ] || die "checksum mismatch for $asset (expected $expected, got $actual)"
+say "checksum ok"
+
+tar -xzf "$tmp/$asset" -C "$tmp"
+dir="${INSTALL_DIR:-$HOME/.local/bin}"
+mkdir -p "$dir"
+cp "$tmp/$BIN-$os-$arch/$BIN" "$dir/$BIN.tmp"
+chmod 755 "$dir/$BIN.tmp"
+mv "$dir/$BIN.tmp" "$dir/$BIN"
+say "installed $("$dir/$BIN" --version 2>/dev/null || echo "$BIN") to $dir/$BIN"
+
+case ":$PATH:" in
+  *":$dir:"*) ;;
+  *) say "add $dir to your PATH, e.g. export PATH=\"$dir:\$PATH\"" ;;
+esac

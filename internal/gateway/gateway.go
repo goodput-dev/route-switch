@@ -212,6 +212,10 @@ func (g *Gateway) UpdateCombinationWeight(id string, weight int) error {
 	return g.registry.UpdateWeight(id, weight)
 }
 
+// defaultOptimizationInterval applies when background optimisation is enabled
+// without an interval.
+const defaultOptimizationInterval = time.Hour
+
 // BackgroundOptimizer handles automatic optimization of prompt combinations
 type BackgroundOptimizer struct {
 	gateway  *Gateway
@@ -224,6 +228,10 @@ type BackgroundOptimizer struct {
 
 // NewBackgroundOptimizer creates a new background optimizer
 func NewBackgroundOptimizer(gateway *Gateway, interval time.Duration) *BackgroundOptimizer {
+	if interval <= 0 {
+		// gateway.optimization.interval_seconds unset: time.NewTicker would panic.
+		interval = defaultOptimizationInterval
+	}
 	return &BackgroundOptimizer{
 		gateway:  gateway,
 		interval: interval,

@@ -9,7 +9,7 @@
 [![Go 1.24+](https://img.shields.io/badge/go-1.24%2B-00ADD8?logo=go&logoColor=white)](https://github.com/goodput-dev/route-switch/blob/main/go.mod)
 [![Docs](https://img.shields.io/badge/docs-route--switch-informational)](https://github.com/goodput-dev/route-switch/tree/main/documentation/docs)
 
-[Website](https://route-switch.goodput.dev) · [Docs](documentation/docs/index.md) · [Quickstart](#quickstart-in-60-seconds) · [Part of Goodput OSS](#how-it-fits)
+[Website](https://route-switch.goodput.dev) · [Docs](https://route-switch.goodput.dev/docs/) · [Quickstart](#quickstart-in-60-seconds) · [Part of Goodput OSS](#how-it-fits)
 
 </div>
 
@@ -31,9 +31,22 @@ MIPROv2 using that recorded traffic.
 - **Demote a failing combination automatically.** When a combination's success rate drops below a threshold its weight is halved and its fallbacks are promoted.
 - **Move a tuned prompt between environments.** Export a template, its dataset and an analytics snapshot as one package, and import it elsewhere.
 
+## Install
+
+```bash
+# Prebuilt binary (Linux glibc / macOS, amd64 / arm64), sha256-checked, into ~/.local/bin
+curl -fsSL https://raw.githubusercontent.com/goodput-dev/route-switch/main/install.sh | sh
+
+# Or with Go 1.24+ and a C toolchain (DuckDB needs cgo)
+go install github.com/goodput-dev/route-switch@latest
+
+# Or Docker
+docker run --rm ghcr.io/goodput-dev/route-switch:latest --help
+```
+
 ## Quickstart in 60 seconds
 
-You need Go 1.24+. The demo config uses route-switch's built-in `mock` provider, so no API keys are needed.
+The demo config uses route-switch's built-in `mock` provider, so no API keys are needed.
 
 ```bash
 git clone https://github.com/goodput-dev/route-switch.git
@@ -119,6 +132,22 @@ export OPENAI_API_KEY=sk-...
 One gateway process serves one provider alias (the `--provider` flag), and combinations need a `weight`
 above zero to be selected. See [`example-config.yaml`](example-config.yaml) for every section.
 
+### Use any OpenAI-compatible server (simllm, vLLM, a local proxy)
+
+Give the provider a `base_url` and route-switch calls `<base_url>/chat/completions` directly. For example,
+against [simllm](https://github.com/goodput-dev/simllm) for offline tests:
+
+```yaml
+model_providers:
+  simllm:
+    base_url: "http://127.0.0.1:8080/v1"
+    models: ["gpt-4o-mini", "gpt-4o"]
+```
+
+```bash
+./route-switch --config config.yaml --provider simllm --gateway --addr :8081
+```
+
 ## Features
 
 | Area | What you get |
@@ -137,9 +166,8 @@ above zero to be selected. See [`example-config.yaml`](example-config.yaml) for 
 
 ### Known limitations
 
-- `base_url` in `model_providers` is parsed but not used: the gollm OpenAI client always calls
-  `api.openai.com`, so route-switch cannot yet target an OpenAI-compatible server such as simllm or a
-  local proxy. That is why the screenshots use the built-in `mock` provider.
+- The gateway flattens the chat messages into one `ROLE: content` prompt and sends it to the provider as a
+  single user message; `stream: true` replays the finished answer as SSE rather than streaming upstream tokens.
 - The token counts the gateway reports are estimates (about four characters per token).
 
 ## How it fits
