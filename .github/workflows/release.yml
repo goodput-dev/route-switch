@@ -77,14 +77,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, macos-latest]
+        include:
+          - { os: ubuntu-22.04, asset: route-switch-linux-amd64 }
+          - { os: macos-latest, asset: route-switch-darwin-arm64 }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
+          name: ${{ matrix.asset }}
           path: assets
-          merge-multiple: true
       - name: Install from the freshly built assets
         run: |
           sh install.sh --help
