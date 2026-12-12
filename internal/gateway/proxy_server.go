@@ -362,7 +362,7 @@ func (ps *ProxyServer) handleHealth(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(map[string]string{
 		"status":  "healthy",
-		"message": "Route-Switch Gateway is running",
+		"message": "route-switch gateway is running",
 	})
 }
 

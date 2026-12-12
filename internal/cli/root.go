@@ -33,10 +33,15 @@ var (
 
 var rootCmd = &cobra.Command{
 	Use:   "route-switch",
-	Short: "Route-Switch optimizes prompts and finds the best models using MIPROv2",
-	Long: `Route-Switch is a tool that implements MIPROv2 for prompt optimization and model switching.
-It can optimize your existing prompt or find the best model for your prompt while keeping cost in mind.
-Route-Switch can also run as an advanced gateway for multiple prompt+model combinations.`,
+	Short: "route-switch routes LLM traffic across prompt+model combinations and optimises prompts with MIPROv2",
+	Long: `route-switch is an OpenAI-compatible gateway for prompt+model combinations, with MIPROv2
+prompt optimisation and per-prompt analytics.
+
+  route-switch --config config.yaml --provider <name> --gateway        serve /v1/chat/completions
+  route-switch --config config.yaml -p "<prompt>" -m <model> --optimize-prompt
+  route-switch --config config.yaml -p "<prompt>" -m <model> --find-best-model
+
+Docs: https://route-switch.goodput.dev/docs/`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if help {
 			return cmd.Help()
@@ -265,7 +270,7 @@ func runGatewayE(cmd *cobra.Command, configManager *config.SimpleConfigManager, 
 
 	gw.RegisterProvider(providerAlias, provider)
 
-	fmt.Printf("Starting Route-Switch Gateway on %s\n", gatewayAddr)
+	fmt.Printf("Starting route-switch gateway on %s\n", gatewayAddr)
 	fmt.Println("Gateway is ready to handle requests...")
 
 	if err := gw.Start(); err != nil {
