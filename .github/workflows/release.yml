@@ -102,6 +102,9 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
+          # Only the binaries: docker/build-push-action also uploads a
+          # .dockerbuild record that download-artifact cannot extract.
+          pattern: route-switch-*
           path: assets
           merge-multiple: true
       - name: Publish release
@@ -138,6 +141,8 @@ jobs:
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
             type=sha
       - uses: docker/build-push-action@v6
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: false
         with:
           context: .
           platforms: ${{ startsWith(github.ref, 'refs/tags/v') && 'linux/amd64,linux/arm64' || 'linux/amd64' }}
