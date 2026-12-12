@@ -8,28 +8,35 @@ This guide covers how to install and set up Route-Switch on your system.
 - **API Keys** - At least one provider API key (OpenAI, Anthropic, etc.)
 - **C toolchain** - DuckDB analytics requires cgo; ensure a working `gcc`/`clang` on the host
 
-## Building from Source
+## Install
 
-Use the installer for a turnkey build:
+Prebuilt binaries (Linux glibc and macOS, amd64 and arm64), checked against the release's `.sha256`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/goodput-dev/route-switch/main/install.sh | sh
+```
+
+It installs to `~/.local/bin` (override with `INSTALL_DIR`); pin a release with `VERSION=v0.1.0`.
+
+With Go 1.24+ and a C toolchain:
+
+```bash
+go install github.com/goodput-dev/route-switch@latest
+```
+
+With Docker:
+
+```bash
+docker run --rm ghcr.io/goodput-dev/route-switch:latest --help
+```
+
+From a clone:
 
 ```bash
 git clone https://github.com/goodput-dev/route-switch.git
 cd route-switch
-./install.sh
-```
-
-Or build manually:
-
-```bash
-git clone https://github.com/goodput-dev/route-switch.git
-cd route-switch
-go build -o route-switch
-```
-
-Verify the installation:
-
-```bash
-./route-switch --help
+go build -o route-switch .
+./route-switch --version
 ```
 
 ## Configuration

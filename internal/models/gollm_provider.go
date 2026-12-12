@@ -3,6 +3,7 @@ package models
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"strings"
 	"sync"
 	"time"
@@ -21,6 +22,7 @@ type GollmProvider struct {
 	rateLimiters    map[string]*rateLimiter
 	llms            map[string]gollm.LLM
 	costCalculator  *utils.CostCalculator
+	client          *http.Client
 }
 
 // NewGollmProvider creates a new provider using gollm
@@ -83,17 +85,21 @@ func (g *GollmProvider) GetModel(name string) (Model, error) {
 		return Model{}, fmt.Errorf("model name cannot be empty")
 	}
 
-	// Check if LLM instance exists, if not create it
-	if _, exists := g.llms[name]; !exists {
-		// Create a default configuration for this model
-		// We'll need to determine the provider type from the model name
-		providerType := g.detectProviderType(name)
+	// Check if LLM instance exists, if not create it. Models served from a
+	// provider with a base_url are called directly over HTTP, so they need no
+	// gollm instance.
+	if _, _, compat := g.compatEndpoint(name); !compat {
+		if _, exists := g.llms[name]; !exists {
+			// Create a default configuration for this model
+			// We'll need to determine the provider type from the model name
+			providerType := g.detectProviderType(name)
 
-		llm, err := g.createLLMInstance(providerType, name, g.config)
-		if err != nil {
-			return Model{}, fmt.Errorf("failed to create LLM instance for model %s: %w", name, err)
+			llm, err := g.createLLMInstance(providerType, name, g.config)
+			if err != nil {
+				return Model{}, fmt.Errorf("failed to create LLM instance for model %s: %w", name, err)
+			}
+			g.llms[name] = llm
 		}
-		g.llms[name] = llm
 	}
 
 	// Get pricing from LiteLLM-based cost calculator
@@ -136,6 +142,21 @@ func (g *GollmProvider) CallModel(modelName, prompt string) (string, error) {
 	}
 	if prompt == "" {
 		return "", fmt.Errorf("prompt cannot be empty")
+	}
+
+	// Providers configured with a base_url are OpenAI-compatible servers
+	// (simllm, vLLM, a local proxy, ...): call them directly.
+	if baseURL, apiKey, compat := g.compatEndpoint(modelName); compat {
+		if limiter := g.getRateLimiter(modelName); limiter != nil {
+			if err := limiter.Allow(); err != nil {
+				return "", err
+			}
+		}
+		response, err := callOpenAICompatible(context.Background(), g.httpClient(), baseURL, apiKey, modelName, prompt)
+		if err != nil {
+			return "", fmt.Errorf("failed to generate response from model %s: %w", modelName, err)
+		}
+		return response, nil
 	}
 
 	// Get or create the LLM instance
@@ -391,8 +412,45 @@ func toStringSlice(value interface{}) []string {
 	}
 }
 
+// httpClient returns the client used for base_url providers.
+func (g *GollmProvider) httpClient() *http.Client {
+	if g.client == nil {
+		g.client = &http.Client{Timeout: compatTimeout}
+	}
+	return g.client
+}
+
+// compatEndpoint reports whether modelName is served by a provider that has a
+// base_url, and returns that URL and the provider's API key. A model belongs to
+// the provider that lists it under `models`; when exactly one provider is
+// configured, every model belongs to it.
+func (g *GollmProvider) compatEndpoint(modelName string) (string, string, bool) {
+	var cfg map[string]interface{}
+	if alias := g.getModelAlias(modelName); alias != "" {
+		cfg = g.providerConfigs[alias]
+	} else if len(g.providerConfigs) == 1 {
+		for _, only := range g.providerConfigs {
+			cfg = only
+		}
+	}
+	if cfg == nil {
+		return "", "", false
+	}
+	baseURL, _ := cfg["base_url"].(string)
+	if strings.TrimSpace(baseURL) == "" {
+		return "", "", false
+	}
+	apiKey, _ := cfg["api_key"].(string)
+	return baseURL, apiKey, true
+}
+
 func (g *GollmProvider) getRateLimiter(modelName string) *rateLimiter {
 	alias := g.getModelAlias(modelName)
+	if alias == "" && len(g.providerConfigs) == 1 {
+		for only := range g.providerConfigs {
+			alias = only
+		}
+	}
 	if alias == "" {
 		alias = g.detectProviderType(modelName)
 	}

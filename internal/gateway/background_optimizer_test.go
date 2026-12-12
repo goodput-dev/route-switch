@@ -265,3 +265,10 @@ func TestBackgroundOptimizer_Optimize(t *testing.T) {
 	// The key is that this runs without errors
 	t.Logf("Optimization completed for combination: %s", combination.Name)
 }
+
+func TestNewBackgroundOptimizerDefaultsInterval(t *testing.T) {
+	bo := NewBackgroundOptimizer(nil, 0)
+	if bo.interval != defaultOptimizationInterval {
+		t.Fatalf("expected default interval %v, got %v", defaultOptimizationInterval, bo.interval)
+	}
+}

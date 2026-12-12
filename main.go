@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"log"
 	"os"
 
@@ -13,5 +12,4 @@ func main() {
 		log.Println(err)
 		os.Exit(1)
 	}
-	fmt.Println("Thank you for using route-switch!")
 }
