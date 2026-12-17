@@ -68,7 +68,6 @@ type ProxyServer struct {
 	registry       *PromptRegistry
 	loadBalancer   *LoadBalancer
 	providers      map[string]models.ModelProvider
-	httpClient     *http.Client
 	addr           string
 	datasetStore   dataset.DatasetStore
 	analyticsStore analytics.AnalyticsStore
@@ -83,11 +82,8 @@ func NewProxyServer(registry *PromptRegistry, loadBalancer *LoadBalancer, addr s
 		registry:     registry,
 		loadBalancer: loadBalancer,
 		providers:    make(map[string]models.ModelProvider),
-		httpClient: &http.Client{
-			Timeout: 60 * time.Second,
-		},
-		addr:           addr,
-		datasetStore:   datasetStore,
+		addr: addr,
+		datasetStore: datasetStore,
 		analyticsStore: analyticsStore,
 		mux:            mux,
 	}
@@ -97,7 +93,7 @@ func NewProxyServer(registry *PromptRegistry, loadBalancer *LoadBalancer, addr s
 		Addr:         addr,
 		Handler:      mux,
 		ReadTimeout:  65 * time.Second,
-		WriteTimeout: 65 * time.Second,
+		WriteTimeout: 150 * time.Second, // must exceed the 120s upstream timeout
 		IdleTimeout:  120 * time.Second,
 	}
 	return ps
