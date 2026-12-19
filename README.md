@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/goodput-dev/route-switch/actions/workflows/ci.yml/badge.svg)](https://github.com/goodput-dev/route-switch/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/goodput-dev/route-switch/blob/main/LICENSE)
-[![Go 1.24+](https://img.shields.io/badge/go-1.24%2B-00ADD8?logo=go&logoColor=white)](https://github.com/goodput-dev/route-switch/blob/main/go.mod)
+[![Go 1.26+](https://img.shields.io/badge/go-1.26%2B-00ADD8?logo=go&logoColor=white)](https://github.com/goodput-dev/route-switch/blob/main/go.mod)
 [![Docs](https://img.shields.io/badge/docs-route--switch-informational)](https://github.com/goodput-dev/route-switch/tree/main/documentation/docs)
 
 [Website](https://route-switch.goodput.dev) · [Docs](https://route-switch.goodput.dev/docs/) · [Quickstart](#quickstart-in-60-seconds) · [Part of Goodput OSS](#how-it-fits)
@@ -37,7 +37,7 @@ MIPROv2 using that recorded traffic.
 # Prebuilt binary (Linux glibc / macOS, amd64 / arm64), sha256-checked, into ~/.local/bin
 curl -fsSL https://raw.githubusercontent.com/goodput-dev/route-switch/main/install.sh | sh
 
-# Or with Go 1.24+ and a C toolchain (DuckDB needs cgo)
+# Or with Go 1.26+ and a C toolchain (DuckDB needs cgo)
 go install github.com/goodput-dev/route-switch@latest
 
 # Or Docker
