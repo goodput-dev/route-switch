@@ -62,6 +62,10 @@ Their ticket ID is {ticket_id}.
 Please respond in a {tone} manner.
 ```
 
+The gateway and optimiser fill placeholders once, from left to right. If the
+value of `{issue}` contains `{status}`, that text stays literal even when a
+status is available. Placeholders with no supplied value stay unchanged.
+
 ## Listing Templates
 
 View all registered templates:

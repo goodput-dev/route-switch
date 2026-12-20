@@ -341,8 +341,9 @@ func (s *Service) getExamples(templateID string) []models.Example {
 			continue
 		}
 		examples = append(examples, models.Example{
-			Input:  record.Input,
-			Output: record.Output,
+			Input:     record.Input,
+			Output:    record.Output,
+			Variables: record.Variables,
 		})
 	}
 

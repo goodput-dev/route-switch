@@ -12,6 +12,7 @@ import (
 	"github.com/goodput-dev/route-switch/internal/analytics"
 	"github.com/goodput-dev/route-switch/internal/models"
 	"github.com/goodput-dev/route-switch/internal/storage/dataset"
+	"github.com/goodput-dev/route-switch/internal/templates"
 	"github.com/goodput-dev/route-switch/internal/utils"
 )
 
@@ -368,15 +369,7 @@ func copyMap(src map[string]interface{}) map[string]interface{} {
 }
 
 func renderTemplate(promptTemplate string, variables map[string]interface{}) string {
-	if len(variables) == 0 {
-		return promptTemplate
-	}
-	rendered := promptTemplate
-	for key, value := range variables {
-		placeholder := fmt.Sprintf("{%s}", key)
-		rendered = strings.ReplaceAll(rendered, placeholder, fmt.Sprint(value))
-	}
-	return rendered
+	return templates.Render(promptTemplate, variables)
 }
 
 // handleHealth handles health check requests

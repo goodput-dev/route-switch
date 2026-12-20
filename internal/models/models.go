@@ -100,8 +100,9 @@ type ModelProvider interface {
 
 // Example represents a few-shot example
 type Example struct {
-	Input  string
-	Output string
+	Input     string
+	Output    string
+	Variables map[string]interface{}
 }
 
 // EvaluationResult holds the result of evaluating a prompt

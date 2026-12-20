@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -220,6 +221,37 @@ func TestRenderTemplate(t *testing.T) {
 	if noVars != "No vars" {
 		t.Fatalf("renderTemplate should return original when no vars: got %q", noVars)
 	}
+}
+
+func TestRenderTemplateDoesNotRescanValues(t *testing.T) {
+	// Either iteration order would expand one of these values on a second pass.
+	vars := map[string]interface{}{"a": "{b}", "b": "{a}"}
+	got := renderTemplate("{a}{b} {missing} {a}", vars)
+	if want := "{b}{a} {missing} {b}"; got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
+func FuzzRenderTemplate(f *testing.F) {
+	f.Fuzz(func(t *testing.T, prompt, value string) {
+		// Bound the output when a large value is repeated many times.
+		if len(prompt) > 4096 || len(value) > 4096 {
+			t.Skip()
+		}
+		vars := map[string]interface{}{"message": value, "status": "ready"}
+		got := renderTemplate(prompt, vars)
+		if again := renderTemplate(prompt, vars); got != again {
+			t.Fatalf("rendering %q gave both %q and %q", prompt, got, again)
+		}
+		if !strings.Contains(prompt, "{message}") && !strings.Contains(prompt, "{status}") && got != prompt {
+			t.Fatalf("changed a template without known placeholders from %q to %q", prompt, got)
+		}
+
+		got = renderTemplate("<{message}> {status} {unknown}", vars)
+		if want := "<" + value + "> ready {unknown}"; got != want {
+			t.Fatalf("got %q, want %q", got, want)
+		}
+	})
 }
 
 func TestProxyServer_NoAvailableCombinations(t *testing.T) {

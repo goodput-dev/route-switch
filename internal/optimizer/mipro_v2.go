@@ -8,6 +8,7 @@ import (
 
 	"github.com/goodput-dev/route-switch/internal/config"
 	"github.com/goodput-dev/route-switch/internal/models"
+	"github.com/goodput-dev/route-switch/internal/templates"
 	"github.com/goodput-dev/route-switch/internal/utils"
 )
 
@@ -23,10 +24,7 @@ type MIPROv2Config struct {
 }
 
 // Example represents a few-shot example
-type Example struct {
-	Input  string
-	Output string
-}
+type Example = models.Example
 
 // Prompt represents a complete prompt with instructions and examples
 type Prompt struct {
@@ -348,7 +346,7 @@ func (m *MIPROv2) evaluatePromptCandidate(prompt Prompt, model models.Model, eva
 
 	for i := 0; i < limit; i++ {
 		example := evalExamples[i]
-		rendered := m.renderPromptForExample(prompt, example.Input)
+		rendered := m.renderPromptForExample(prompt, example)
 
 		actualOutput, err := m.modelProvider.CallModel(model.Name, rendered)
 		if err != nil {
@@ -373,25 +371,16 @@ func (m *MIPROv2) evaluatePromptCandidate(prompt Prompt, model models.Model, eva
 
 // OptimizePrompt implements the ExtendedPromptOptimizer interface
 func (m *MIPROv2) OptimizePrompt(basePrompt string, model models.Model, examples []models.Example) (*PromptOptimizationResult, error) {
-	// Convert models.Example to our internal Example type
-	internalExamples := make([]Example, len(examples))
-	for i, ex := range examples {
-		internalExamples[i] = Example{
-			Input:  ex.Input,
-			Output: ex.Output,
-		}
-	}
-
 	// Step 1: Bootstrap Few-Shot Examples
 	utils.Debug("MIPROv2 Step 1: Bootstrapping few-shot examples")
-	fewShotCandidates, err := m.bootstrapFewShotExamples(basePrompt, model.Name, internalExamples)
+	fewShotCandidates, err := m.bootstrapFewShotExamples(basePrompt, model.Name, examples)
 	if err != nil {
 		return nil, fmt.Errorf("failed to bootstrap few-shot examples: %w", err)
 	}
 
 	// Add the provided examples to the candidates
-	if len(internalExamples) > 0 {
-		fewShotCandidates = append(fewShotCandidates, internalExamples)
+	if len(examples) > 0 {
+		fewShotCandidates = append(fewShotCandidates, examples)
 	}
 
 	// Step 2: Propose Instruction Candidates
@@ -403,7 +392,7 @@ func (m *MIPROv2) OptimizePrompt(basePrompt string, model models.Model, examples
 
 	// Step 3: Find an Optimized Combination using Bayesian Optimization
 	utils.Debug("MIPROv2 Step 3: Finding optimized combination")
-	result, err := m.optimizeCombination(basePrompt, model, fewShotCandidates, instructionCandidates, internalExamples)
+	result, err := m.optimizeCombination(basePrompt, model, fewShotCandidates, instructionCandidates, examples)
 	if err != nil {
 		return nil, fmt.Errorf("failed to optimize combination: %w", err)
 	}
@@ -436,9 +425,9 @@ func (m *MIPROv2) OptimizePrompt(basePrompt string, model models.Model, examples
 
 // EvaluatePrompt implements the ExtendedPromptOptimizer interface
 func (m *MIPROv2) EvaluatePrompt(prompt string, model models.Model, examples []models.Example) (float64, error) {
-	internalExamples := toInternalExamples(examples)
+	evalExamples := filterExamples(examples)
 	candidate := Prompt{BasePrompt: prompt}
-	score, _, err := m.evaluatePromptCandidate(candidate, model, internalExamples)
+	score, _, err := m.evaluatePromptCandidate(candidate, model, evalExamples)
 	return score, err
 }
 
@@ -472,12 +461,12 @@ func (m *MIPROv2) constructPrompt(prompt Prompt) string {
 	return result
 }
 
-func (m *MIPROv2) renderPromptForExample(prompt Prompt, userInput string) string {
-	base := m.constructPrompt(prompt)
-	if strings.TrimSpace(userInput) == "" {
+func (m *MIPROv2) renderPromptForExample(prompt Prompt, example Example) string {
+	base := templates.Render(m.constructPrompt(prompt), example.Variables)
+	if strings.TrimSpace(example.Input) == "" {
 		return base
 	}
-	return fmt.Sprintf("%s\n\nUser Request: %s", base, userInput)
+	return fmt.Sprintf("%s\n\nUser Request: %s", base, example.Input)
 }
 
 // Evaluate assesses the quality of a prompt for a given model
@@ -492,7 +481,7 @@ func (m *MIPROv2) Evaluate(prompt string, modelName string) (float64, error) {
 	return score, nil
 }
 
-func toInternalExamples(examples []models.Example) []Example {
+func filterExamples(examples []Example) []Example {
 	if len(examples) == 0 {
 		return nil
 	}
@@ -501,10 +490,7 @@ func toInternalExamples(examples []models.Example) []Example {
 		if ex.Input == "" || ex.Output == "" {
 			continue
 		}
-		out = append(out, Example{
-			Input:  ex.Input,
-			Output: ex.Output,
-		})
+		out = append(out, ex)
 	}
 	return out
 }

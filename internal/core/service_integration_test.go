@@ -6,6 +6,7 @@ import (
 	"github.com/goodput-dev/route-switch/internal/config"
 	"github.com/goodput-dev/route-switch/internal/models"
 	"github.com/goodput-dev/route-switch/internal/optimizer"
+	"github.com/goodput-dev/route-switch/internal/storage/dataset"
 )
 
 func TestServiceWithDependencies(t *testing.T) {
@@ -134,4 +135,42 @@ func (m *mockOptimizer) EvaluatePrompt(prompt string, model models.Model, exampl
 
 func (m *mockOptimizer) GetBestCandidate() *optimizer.PromptOptimizationResult {
 	return nil
+}
+
+type recordingProvider struct {
+	models.ModelProvider
+	prompt string
+}
+
+func (p *recordingProvider) CallModel(modelName, prompt string) (string, error) {
+	p.prompt = prompt
+	return p.ModelProvider.CallModel(modelName, prompt)
+}
+
+func TestEvaluationRendersDatasetVariablesOnce(t *testing.T) {
+	store, err := dataset.NewSQLiteStore(t.TempDir(), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	record := &dataset.Record{
+		Model:     "gpt-4",
+		Input:     "literal {status}",
+		Output:    "done",
+		Variables: map[string]interface{}{"message": "{status}", "status": "open"},
+	}
+	if err := store.AddRecord(t.Context(), "ticket", record); err != nil {
+		t.Fatal(err)
+	}
+
+	service := NewService(&ServiceConfig{DatasetStore: store})
+	provider := &recordingProvider{ModelProvider: models.NewMockModelProvider()}
+	opt := optimizer.NewMIPROv2(provider, models.NewSimilarityEvaluationStrategy(), nil, config.MiproV2Config{})
+	_, err = opt.EvaluatePrompt("{message} {status} {missing}", models.Model{Name: record.Model}, service.getExamples("ticket"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "Task: {status} open {missing}\n\nUser Request: literal {status}"; provider.prompt != want {
+		t.Fatalf("got %q, want %q", provider.prompt, want)
+	}
 }
