@@ -208,6 +208,12 @@ go test ./...
 To regenerate the screenshots in `docs/assets/` (offline; needs `jq` and a headless Chromium), run
 `scripts/screenshots/run.sh`.
 
+### Releasing
+
+Add the changes to `CHANGELOG.md` under a new `## [X.Y.Z] - YYYY-MM-DD` section, merge to `main`, then tag and push:
+`git tag vX.Y.Z && git push origin vX.Y.Z`. The release workflow uses that section as the release notes; if it is missing,
+the GitHub release is not created.
+
 ## Security
 
 Please report vulnerabilities privately through
