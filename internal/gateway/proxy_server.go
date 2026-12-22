@@ -2,6 +2,7 @@ package gateway
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -24,7 +25,7 @@ type Request struct {
 	MaxTokens        int                    `json:"max_tokens,omitempty"`
 	Temperature      float64                `json:"temperature,omitempty"`
 	TopP             float64                `json:"top_p,omitempty"`
-	Stop             []string               `json:"stop,omitempty"`
+	Stop             StopSequences          `json:"stop,omitempty"`
 	PresencePenalty  float64                `json:"presence_penalty,omitempty"`
 	FrequencyPenalty float64                `json:"frequency_penalty,omitempty"`
 	User             string                 `json:"user,omitempty"`
@@ -107,6 +108,7 @@ func (ps *ProxyServer) registerHandlers() {
 	ps.mux.HandleFunc("/status", ps.handleStatus)
 	ps.mux.HandleFunc("/v1/system/analytics", ps.handleSystemAnalytics)
 	ps.mux.HandleFunc("/v1/prompts/", ps.handlePromptStats)
+	ps.mux.HandleFunc("/v1/", handleUnknownRoute)
 }
 
 // RegisterProvider registers a model provider with the proxy
@@ -122,7 +124,7 @@ func (ps *ProxyServer) Start() error {
 // handleChatCompletions handles chat completion requests
 func (ps *ProxyServer) handleChatCompletions(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		writeAPIError(w, http.StatusMethodNotAllowed, "Method not allowed")
 		return
 	}
 	ctx := r.Context()
@@ -130,7 +132,7 @@ func (ps *ProxyServer) handleChatCompletions(w http.ResponseWriter, r *http.Requ
 	// Parse the incoming request
 	var req Request
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "Invalid JSON", http.StatusBadRequest)
+		writeDecodeError(w, err)
 		return
 	}
 
@@ -138,9 +140,9 @@ func (ps *ProxyServer) handleChatCompletions(w http.ResponseWriter, r *http.Requ
 	combination, err := ps.resolveCombination(req)
 	if err != nil {
 		if errors.Is(err, models.ErrNotFound) {
-			http.Error(w, "no prompt combinations available", http.StatusServiceUnavailable)
+			writeAPIError(w, http.StatusServiceUnavailable, "no prompt combinations available")
 		} else {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			writeAPIError(w, http.StatusBadRequest, err.Error())
 		}
 		return
 	}
@@ -163,7 +165,7 @@ func (ps *ProxyServer) handleChatCompletions(w http.ResponseWriter, r *http.Requ
 	// Get the appropriate provider
 	provider, exists := ps.providers[effectiveCombination.Provider]
 	if !exists {
-		http.Error(w, fmt.Sprintf("Provider %s not available", effectiveCombination.Provider), http.StatusServiceUnavailable)
+		writeAPIError(w, http.StatusServiceUnavailable, fmt.Sprintf("Provider %s not available", effectiveCombination.Provider))
 		return
 	}
 
@@ -182,8 +184,8 @@ func (ps *ProxyServer) handleChatCompletions(w http.ResponseWriter, r *http.Requ
 		ps.recordAnalyticsEntry(ctx, &effectiveCombination, duration, false, 0, 0, 0, map[string]interface{}{
 			"error": err.Error(),
 		})
-		logChatCompletion(&effectiveCombination, http.StatusInternalServerError, duration, transformedReq.Stream, 0, 0, 0, err)
-		http.Error(w, fmt.Sprintf("Provider error: %v", err), http.StatusInternalServerError)
+		logChatCompletion(&effectiveCombination, http.StatusBadGateway, duration, transformedReq.Stream, 0, 0, 0, err)
+		writeAPIError(w, http.StatusBadGateway, fmt.Sprintf("Provider error: %v", err))
 		return
 	}
 
@@ -276,7 +278,7 @@ func (ps *ProxyServer) callProvider(provider models.ModelProvider, modelName str
 
 	// Create a mock response structure
 	response := &Response{
-		ID:      fmt.Sprintf("chatcmpl-%d", time.Now().Unix()),
+		ID:      "chatcmpl-" + rand.Text(),
 		Object:  "chat.completion",
 		Created: time.Now().Unix(),
 		Model:   modelName,
@@ -465,16 +467,16 @@ func (ps *ProxyServer) handleStatus(w http.ResponseWriter, r *http.Request) {
 
 func (ps *ProxyServer) handleSystemAnalytics(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		writeAPIError(w, http.StatusMethodNotAllowed, "Method not allowed")
 		return
 	}
 	if ps.analyticsStore == nil {
-		http.Error(w, "analytics store not configured", http.StatusServiceUnavailable)
+		writeAPIError(w, http.StatusServiceUnavailable, "analytics store not configured")
 		return
 	}
 	stats, err := ps.analyticsStore.QuerySystemStats(r.Context())
 	if err != nil {
-		http.Error(w, fmt.Sprintf("query analytics: %v", err), http.StatusInternalServerError)
+		writeAPIError(w, http.StatusInternalServerError, fmt.Sprintf("query analytics: %v", err))
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -483,20 +485,20 @@ func (ps *ProxyServer) handleSystemAnalytics(w http.ResponseWriter, r *http.Requ
 
 func (ps *ProxyServer) handlePromptStats(w http.ResponseWriter, r *http.Request) {
 	if !strings.HasSuffix(r.URL.Path, "/stats") {
-		http.NotFound(w, r)
+		handleUnknownRoute(w, r)
 		return
 	}
 	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		writeAPIError(w, http.StatusMethodNotAllowed, "Method not allowed")
 		return
 	}
 	if ps.analyticsStore == nil {
-		http.Error(w, "analytics store not configured", http.StatusServiceUnavailable)
+		writeAPIError(w, http.StatusServiceUnavailable, "analytics store not configured")
 		return
 	}
 	segments := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
 	if len(segments) != 4 || segments[0] != "v1" || segments[1] != "prompts" || segments[3] != "stats" {
-		http.NotFound(w, r)
+		handleUnknownRoute(w, r)
 		return
 	}
 
@@ -508,7 +510,7 @@ func (ps *ProxyServer) handlePromptStats(w http.ResponseWriter, r *http.Request)
 		stats = ps.fetchPromptStats(r.Context(), id, id)
 	}
 	if stats == nil {
-		http.Error(w, "stats not found", http.StatusNotFound)
+		writeAPIError(w, http.StatusNotFound, "stats not found")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")

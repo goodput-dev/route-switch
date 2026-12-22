@@ -33,10 +33,11 @@ Primary inference endpoint with OpenAI-compatible format.
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `model` | string | Yes | Model or prompt ID |
-| `messages` | array | Yes | Chat messages |
+| `messages` | array | Yes | Chat messages. `content` is a string or an array of `text` parts, which are concatenated; any other part type returns a `400` |
 | `stream` | bool | No | Enable streaming (default: false) |
 | `temperature` | float | No | Sampling temperature |
 | `max_tokens` | int | No | Maximum tokens |
+| `stop` | string or array | No | Accepted in either form; not sent to the provider yet |
 | `variables` | object | No | Template variable values |
 | `metadata` | object | No | Request metadata |
 
@@ -79,6 +80,32 @@ data: {"id":"chatcmpl-abc","choices":[{"finish_reason":"stop"}],"usage":{"total_
 
 data: [DONE]
 ```
+
+---
+
+### Errors from /v1 endpoints
+
+Every error from a `/v1/` path is JSON in the OpenAI shape, so OpenAI SDKs can show its message and type:
+
+```json
+{
+  "error": {
+    "message": "message content part type \"image_url\" is not supported; only text parts are accepted",
+    "type": "invalid_request_error",
+    "param": "messages",
+    "code": null
+  }
+}
+```
+
+| Status | `type` | When |
+|--------|--------|------|
+| `400` | `invalid_request_error` | The body is not valid JSON, a field has the wrong form, or `metadata` names an unknown combination or template |
+| `404` | `invalid_request_error` | Unknown `/v1/` path, or no statistics for the prompt |
+| `405` | `invalid_request_error` | Wrong HTTP method |
+| `500` | `server_error` | The analytics query failed |
+| `502` | `server_error` | The model provider returned an error |
+| `503` | `server_error` | No prompt combination, provider or analytics store is available |
 
 ---
 

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -542,5 +543,180 @@ func TestProxyServer_StorageHealth(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// recordingProvider keeps the last prompt it was sent and can be told to fail.
+type recordingProvider struct {
+	TestModelProvider
+	prompt string
+	err    error
+}
+
+func (p *recordingProvider) CallModel(modelName, prompt string) (string, error) {
+	p.prompt = prompt
+	if p.err != nil {
+		return "", p.err
+	}
+	return "ok", nil
+}
+
+func newChatProxy(provider models.ModelProvider) *ProxyServer {
+	registry := NewPromptRegistry()
+	registry.AddCombination(&PromptCombination{
+		ID:          "combo",
+		Name:        "combo",
+		Prompt:      "Be brief.",
+		Model:       "gpt-4",
+		Provider:    "test",
+		Weight:      1,
+		CreatedAt:   time.Now(),
+		Performance: &PerformanceMetrics{},
+	})
+	proxy := NewProxyServer(registry, NewLoadBalancer(registry, RoundRobinStrategy), ":0", nil, nil)
+	if provider != nil {
+		proxy.RegisterProvider("test", provider)
+	}
+	return proxy
+}
+
+// serve sends the request through the mux, so routing is covered too.
+func serve(proxy *ProxyServer, method, path, body string) *httptest.ResponseRecorder {
+	rr := httptest.NewRecorder()
+	proxy.mux.ServeHTTP(rr, httptest.NewRequest(method, path, strings.NewReader(body)))
+	return rr
+}
+
+func TestProxyServer_MessageContentForms(t *testing.T) {
+	tests := []struct {
+		name    string
+		content string
+		want    string
+	}{
+		{"string", `"Hi"`, "USER: Hi\n"},
+		{"one text part", `[{"type":"text","text":"Hi"}]`, "USER: Hi\n"},
+		{"text parts are concatenated", `[{"type":"text","text":"Hi "},{"type":"text","text":"there"}]`, "USER: Hi there\n"},
+		{"null", `null`, "USER: \n"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			provider := &recordingProvider{}
+			rr := serve(newChatProxy(provider), http.MethodPost, "/v1/chat/completions",
+				`{"messages":[{"role":"user","content":`+tc.content+`}]}`)
+			if rr.Code != http.StatusOK {
+				t.Fatalf("status code: got %d want 200 (body %s)", rr.Code, rr.Body.String())
+			}
+			if want := "SYSTEM: Be brief.\n" + tc.want; provider.prompt != want {
+				t.Errorf("prompt: got %q want %q", provider.prompt, want)
+			}
+		})
+	}
+}
+
+func TestRequest_StopForms(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+		want []string
+	}{
+		{"string", `{"stop":"\n"}`, []string{"\n"}},
+		{"array", `{"stop":["a","b"]}`, []string{"a", "b"}},
+		{"null", `{"stop":null}`, nil},
+		{"absent", `{}`, nil},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var req Request
+			if err := json.Unmarshal([]byte(tc.body), &req); err != nil {
+				t.Fatalf("decode: %v", err)
+			}
+			if !slices.Equal(req.Stop, tc.want) {
+				t.Errorf("stop: got %q want %q", req.Stop, tc.want)
+			}
+		})
+	}
+}
+
+func TestProxyServer_V1ErrorsUseOpenAIShape(t *testing.T) {
+	const chat = "/v1/chat/completions"
+	const hello = `{"messages":[{"role":"user","content":"Hi"}]}`
+	working := newChatProxy(&recordingProvider{})
+	failing := newChatProxy(&recordingProvider{err: errors.New("upstream returned HTTP 429")})
+	emptyRegistry := NewPromptRegistry()
+	noCombination := NewProxyServer(emptyRegistry, NewLoadBalancer(emptyRegistry, RoundRobinStrategy), ":0", nil, nil)
+	brokenStore := NewProxyServer(emptyRegistry, NewLoadBalancer(emptyRegistry, RoundRobinStrategy), ":0", nil,
+		&fakeAnalyticsStore{err: errors.New("store unavailable")})
+
+	tests := []struct {
+		name        string
+		proxy       *ProxyServer
+		method      string
+		path        string
+		body        string
+		wantCode    int
+		wantType    string
+		wantParam   string
+		wantMessage string
+	}{
+		{"malformed JSON", working, http.MethodPost, chat, `{invalid json}`, 400, "invalid_request_error", "", "Invalid JSON"},
+		{"image part", working, http.MethodPost, chat, `{"messages":[{"role":"user","content":[{"type":"text","text":"Hi"},{"type":"image_url","image_url":{"url":"x"}}]}]}`, 400, "invalid_request_error", "messages", `"image_url" is not supported`},
+		{"text part without text", working, http.MethodPost, chat, `{"messages":[{"role":"user","content":[{"type":"text"}]}]}`, 400, "invalid_request_error", "messages", "has no text"},
+		{"content is a number", working, http.MethodPost, chat, `{"messages":[{"role":"user","content":7}]}`, 400, "invalid_request_error", "messages", "must be a string or an array"},
+		{"stop is a number", working, http.MethodPost, chat, `{"stop":7,"messages":[]}`, 400, "invalid_request_error", "stop", "must be a string or an array"},
+		{"unknown combination", working, http.MethodPost, chat, `{"metadata":{"combination_id":"nope"}}`, 400, "invalid_request_error", "", "nope not found"},
+		{"wrong method", working, http.MethodGet, chat, "", 405, "invalid_request_error", "", "Method not allowed"},
+		{"no combination", noCombination, http.MethodPost, chat, hello, 503, "server_error", "", "no prompt combinations"},
+		{"no provider", newChatProxy(nil), http.MethodPost, chat, hello, 503, "server_error", "", "Provider test not available"},
+		{"upstream failure", failing, http.MethodPost, chat, hello, 502, "server_error", "", "upstream returned HTTP 429"},
+		{"unknown route", working, http.MethodGet, "/v1/models", "", 404, "invalid_request_error", "", "/v1/models"},
+		{"unknown prompt route", working, http.MethodGet, "/v1/prompts/x", "", 404, "invalid_request_error", "", "/v1/prompts/x"},
+		{"no analytics store", working, http.MethodGet, "/v1/system/analytics", "", 503, "server_error", "", "not configured"},
+		{"analytics query fails", brokenStore, http.MethodGet, "/v1/system/analytics", "", 500, "server_error", "", "store unavailable"},
+		{"no stats for prompt", brokenStore, http.MethodGet, "/v1/prompts/x/stats", "", 404, "invalid_request_error", "", "stats not found"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rr := serve(tc.proxy, tc.method, tc.path, tc.body)
+			if rr.Code != tc.wantCode {
+				t.Errorf("status code: got %d want %d", rr.Code, tc.wantCode)
+			}
+			if got := rr.Header().Get("Content-Type"); got != "application/json" {
+				t.Errorf("content type: got %q want application/json", got)
+			}
+			var body struct {
+				Error map[string]any `json:"error"`
+			}
+			if err := json.Unmarshal(rr.Body.Bytes(), &body); err != nil {
+				t.Fatalf("body is not JSON: %v (%s)", err, rr.Body.String())
+			}
+			if message, _ := body.Error["message"].(string); !strings.Contains(message, tc.wantMessage) {
+				t.Errorf("message: got %q want it to contain %q", message, tc.wantMessage)
+			}
+			if body.Error["type"] != tc.wantType {
+				t.Errorf("type: got %v want %q", body.Error["type"], tc.wantType)
+			}
+			if param, _ := body.Error["param"].(string); param != tc.wantParam {
+				t.Errorf("param: got %q want %q", param, tc.wantParam)
+			}
+			if _, ok := body.Error["code"]; !ok {
+				t.Error("code is missing; clients expect it, null included")
+			}
+		})
+	}
+}
+
+func TestProxyServer_ResponseIDsAreUnique(t *testing.T) {
+	proxy := newChatProxy(&recordingProvider{})
+	seen := make(map[string]bool)
+	for range 20 {
+		rr := serve(proxy, http.MethodPost, "/v1/chat/completions", `{"messages":[{"role":"user","content":"Hi"}]}`)
+		var response Response
+		if err := json.Unmarshal(rr.Body.Bytes(), &response); err != nil {
+			t.Fatalf("unmarshal response: %v", err)
+		}
+		if !strings.HasPrefix(response.ID, "chatcmpl-") || seen[response.ID] {
+			t.Fatalf("id %q has no chatcmpl- prefix or repeats", response.ID)
+		}
+		seen[response.ID] = true
 	}
 }
