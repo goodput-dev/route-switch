@@ -101,9 +101,9 @@ Every error from a `/v1/` path is JSON in the OpenAI shape, so OpenAI SDKs can s
 | Status | `type` | When |
 |--------|--------|------|
 | `400` | `invalid_request_error` | The body is not valid JSON, a field has the wrong form, or `metadata` names an unknown combination or template |
-| `404` | `invalid_request_error` | Unknown `/v1/` path, or no statistics for the prompt |
+| `404` | `invalid_request_error` | Unknown `/v1/` path, or no statistics could be read for the prompt |
 | `405` | `invalid_request_error` | Wrong HTTP method |
-| `500` | `server_error` | The analytics query failed |
+| `500` | `server_error` | The system analytics query failed |
 | `502` | `server_error` | The model provider returned an error |
 | `503` | `server_error` | No prompt combination, provider or analytics store is available |
 

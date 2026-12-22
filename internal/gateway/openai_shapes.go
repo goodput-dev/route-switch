@@ -123,7 +123,7 @@ func writeAPIErrorParam(w http.ResponseWriter, status int, message string, param
 }
 
 // writeDecodeError reports a request body that could not be decoded, naming
-// the field when the body was JSON but one of its values was not acceptable.
+// the field when message content or stop has the wrong form.
 func writeDecodeError(w http.ResponseWriter, err error) {
 	var reqErr *requestError
 	if errors.As(err, &reqErr) {
