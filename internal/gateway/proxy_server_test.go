@@ -661,6 +661,8 @@ func TestProxyServer_V1ErrorsUseOpenAIShape(t *testing.T) {
 		{"malformed JSON", working, http.MethodPost, chat, `{invalid json}`, 400, "invalid_request_error", "", "Invalid JSON"},
 		{"image part", working, http.MethodPost, chat, `{"messages":[{"role":"user","content":[{"type":"text","text":"Hi"},{"type":"image_url","image_url":{"url":"x"}}]}]}`, 400, "invalid_request_error", "messages", `"image_url" is not supported`},
 		{"text part without text", working, http.MethodPost, chat, `{"messages":[{"role":"user","content":[{"type":"text"}]}]}`, 400, "invalid_request_error", "messages", "has no text"},
+		{"image part before a repeated content key", working, http.MethodPost, chat, `{"messages":[{"role":"user","content":[{"type":"image_url"}],"content":"Hi"}]}`, 400, "invalid_request_error", "messages", `"image_url" is not supported`},
+		{"image part after a repeated content key", working, http.MethodPost, chat, `{"messages":[{"role":"user","content":"Hi","content":[{"type":"image_url"}]}]}`, 400, "invalid_request_error", "messages", `"image_url" is not supported`},
 		{"content is a number", working, http.MethodPost, chat, `{"messages":[{"role":"user","content":7}]}`, 400, "invalid_request_error", "messages", "must be a string or an array"},
 		{"stop is a number", working, http.MethodPost, chat, `{"stop":7,"messages":[]}`, 400, "invalid_request_error", "stop", "must be a string or an array"},
 		{"unknown combination", working, http.MethodPost, chat, `{"metadata":{"combination_id":"nope"}}`, 400, "invalid_request_error", "", "nope not found"},
@@ -698,8 +700,10 @@ func TestProxyServer_V1ErrorsUseOpenAIShape(t *testing.T) {
 			if param, _ := body.Error["param"].(string); param != tc.wantParam {
 				t.Errorf("param: got %q want %q", param, tc.wantParam)
 			}
-			if _, ok := body.Error["code"]; !ok {
-				t.Error("code is missing; clients expect it, null included")
+			for _, key := range []string{"param", "code"} {
+				if _, ok := body.Error[key]; !ok {
+					t.Errorf("%s is missing; clients expect it, null included", key)
+				}
 			}
 		})
 	}

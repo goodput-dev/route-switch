@@ -40,36 +40,33 @@ func (s *StopSequences) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// UnmarshalJSON accepts message content as a string or as an array of content
-// parts. Text parts are concatenated, because providers are sent one flattened
-// prompt; any other part is refused rather than dropped.
+// UnmarshalJSON implements json.Unmarshaler.
 func (m *Message) UnmarshalJSON(data []byte) error {
 	var raw struct {
-		Role    string          `json:"role"`
-		Content json.RawMessage `json:"content"`
+		Role    string      `json:"role"`
+		Content contentText `json:"content"`
 	}
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
 	}
-
-	content, err := decodeContent(raw.Content)
-	if err != nil {
-		return err
-	}
 	m.Role = raw.Role
-	m.Content = content
+	m.Content = string(raw.Content)
 	return nil
 }
 
-func decodeContent(data json.RawMessage) (string, error) {
-	if len(data) == 0 {
-		return "", nil
-	}
+// contentText is message content sent as a string or as an array of content
+// parts. Text parts are concatenated, because providers are sent one flattened
+// prompt; any other part is refused rather than dropped.
+type contentText string
 
+// UnmarshalJSON implements json.Unmarshaler. It runs for each content key, so
+// a repeated key cannot hide an unsupported part.
+func (c *contentText) UnmarshalJSON(data []byte) error {
 	// A null content is valid on assistant messages and leaves text empty.
 	var text string
 	if err := json.Unmarshal(data, &text); err == nil {
-		return text, nil
+		*c = contentText(text)
+		return nil
 	}
 
 	var parts []struct {
@@ -77,23 +74,24 @@ func decodeContent(data json.RawMessage) (string, error) {
 		Text *string `json:"text"`
 	}
 	if err := json.Unmarshal(data, &parts); err != nil {
-		return "", &requestError{param: "messages", message: "message content must be a string or an array of content parts"}
+		return &requestError{param: "messages", message: "message content must be a string or an array of content parts"}
 	}
 
 	var joined strings.Builder
 	for _, part := range parts {
 		if part.Type != "text" {
-			return "", &requestError{
+			return &requestError{
 				param:   "messages",
 				message: fmt.Sprintf("message content part type %q is not supported; only text parts are accepted", part.Type),
 			}
 		}
 		if part.Text == nil {
-			return "", &requestError{param: "messages", message: "message content part of type \"text\" has no text"}
+			return &requestError{param: "messages", message: "message content part of type \"text\" has no text"}
 		}
 		joined.WriteString(*part.Text)
 	}
-	return joined.String(), nil
+	*c = contentText(joined.String())
+	return nil
 }
 
 // apiError is the error object OpenAI clients read. Param and Code are always
