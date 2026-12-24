@@ -4,7 +4,6 @@ import (
 	"math/rand"
 	"sort"
 	"sync"
-	"time"
 
 	"github.com/goodput-dev/route-switch/internal/models"
 )
@@ -39,7 +38,6 @@ type LoadBalancer struct {
 	strategy  LoadBalancerStrategy
 	mutex     sync.RWMutex
 	rrCounter int
-	rand      *rand.Rand
 }
 
 // NewLoadBalancer creates a new load balancer with the specified strategy
@@ -47,7 +45,6 @@ func NewLoadBalancer(registry *PromptRegistry, strategy LoadBalancerStrategy) *L
 	return &LoadBalancer{
 		registry: registry,
 		strategy: strategy,
-		rand:     rand.New(rand.NewSource(time.Now().UnixNano())),
 	}
 }
 
@@ -102,7 +99,7 @@ func (lb *LoadBalancer) randomSelection(combinations []*PromptCombination) (*Pro
 		return nil, models.ErrNotFound
 	}
 
-	idx := lb.rand.Intn(len(combinations))
+	idx := rand.Intn(len(combinations))
 	return combinations[idx], nil
 }
 
@@ -124,7 +121,7 @@ func (lb *LoadBalancer) weightedRoundRobinSelection(combinations []*PromptCombin
 	}
 
 	// Select based on weight
-	randomWeight := lb.rand.Intn(totalWeight)
+	randomWeight := rand.Intn(totalWeight)
 	currentWeight := 0
 
 	for _, combo := range combinations {
