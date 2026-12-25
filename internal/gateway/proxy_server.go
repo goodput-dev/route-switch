@@ -1,12 +1,14 @@
 package gateway
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -103,12 +105,44 @@ func NewProxyServer(registry *PromptRegistry, loadBalancer *LoadBalancer, addr s
 
 func (ps *ProxyServer) registerHandlers() {
 	ps.mux.HandleFunc("/v1/chat/completions", ps.handleChatCompletions)
+	ps.mux.HandleFunc("/v1/models", ps.handleModels)
 	ps.mux.HandleFunc("/health", ps.handleHealth)
 	ps.mux.HandleFunc("/health/storage", ps.handleStorageHealth)
 	ps.mux.HandleFunc("/status", ps.handleStatus)
 	ps.mux.HandleFunc("/v1/system/analytics", ps.handleSystemAnalytics)
 	ps.mux.HandleFunc("/v1/prompts/", ps.handlePromptStats)
 	ps.mux.HandleFunc("/v1/", handleUnknownRoute)
+}
+
+// handleModels lists the model IDs currently available to gateway clients.
+func (ps *ProxyServer) handleModels(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		w.Header().Set("Allow", http.MethodGet)
+		writeAPIError(w, http.StatusMethodNotAllowed, "Method not allowed")
+		return
+	}
+
+	combinations := ps.registry.GetActiveCombinations()
+	// The registry is map-backed. Put the oldest active combination for each
+	// model first so its creation time and provider do not vary between calls.
+	slices.SortFunc(combinations, func(a, b *PromptCombination) int {
+		return cmp.Or(cmp.Compare(a.Model, b.Model), a.CreatedAt.Compare(b.CreatedAt), cmp.Compare(a.Provider, b.Provider))
+	})
+	type listing struct {
+		ID      string `json:"id"`
+		Object  string `json:"object"`
+		Created int64  `json:"created"`
+		OwnedBy string `json:"owned_by"`
+	}
+	data := make([]listing, 0, len(combinations))
+	for _, c := range combinations {
+		if len(data) > 0 && data[len(data)-1].ID == c.Model {
+			continue
+		}
+		data = append(data, listing{ID: c.Model, Object: "model", Created: c.CreatedAt.Unix(), OwnedBy: c.Provider})
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]any{"object": "list", "data": data})
 }
 
 // RegisterProvider registers a model provider with the proxy

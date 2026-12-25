@@ -670,7 +670,7 @@ func TestProxyServer_V1ErrorsUseOpenAIShape(t *testing.T) {
 		{"no combination", noCombination, http.MethodPost, chat, hello, 503, "server_error", "", "no prompt combinations"},
 		{"no provider", newChatProxy(nil), http.MethodPost, chat, hello, 503, "server_error", "", "Provider test not available"},
 		{"upstream failure", failing, http.MethodPost, chat, hello, 502, "server_error", "", "upstream returned HTTP 429"},
-		{"unknown route", working, http.MethodGet, "/v1/models", "", 404, "invalid_request_error", "", "/v1/models"},
+		{"unknown route", working, http.MethodGet, "/v1/unknown", "", 404, "invalid_request_error", "", "/v1/unknown"},
 		{"unknown prompt route", working, http.MethodGet, "/v1/prompts/x", "", 404, "invalid_request_error", "", "/v1/prompts/x"},
 		{"no analytics store", working, http.MethodGet, "/v1/system/analytics", "", 503, "server_error", "", "not configured"},
 		{"analytics query fails", brokenStore, http.MethodGet, "/v1/system/analytics", "", 500, "server_error", "", "store unavailable"},
@@ -722,5 +722,62 @@ func TestProxyServer_ResponseIDsAreUnique(t *testing.T) {
 			t.Fatalf("id %q has no chatcmpl- prefix or repeats", response.ID)
 		}
 		seen[response.ID] = true
+	}
+}
+
+func TestProxyServer_ModelList(t *testing.T) {
+	type model struct {
+		ID      string `json:"id"`
+		Object  string `json:"object"`
+		Created int64  `json:"created"`
+		OwnedBy string `json:"owned_by"`
+	}
+	registry := NewPromptRegistry()
+	proxy := NewProxyServer(registry, nil, ":0", nil, nil)
+	server := httptest.NewServer(proxy.mux)
+	defer server.Close()
+	getModels := func(want []model) {
+		t.Helper()
+		resp, err := server.Client().Get(server.URL + "/v1/models")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("GET /v1/models: %s", resp.Status)
+		}
+		if got := resp.Header.Get("Content-Type"); got != "application/json" {
+			t.Fatalf("Content-Type = %q", got)
+		}
+		var list struct {
+			Object string  `json:"object"`
+			Data   []model `json:"data"`
+		}
+		if err := json.NewDecoder(resp.Body).Decode(&list); err != nil {
+			t.Fatal(err)
+		}
+		if list.Object != "list" || list.Data == nil || !slices.Equal(list.Data, want) {
+			t.Fatalf("got %+v, want a list of %+v", list, want)
+		}
+	}
+	getModels([]model{})
+	for _, combo := range []PromptCombination{
+		{ID: "newer", Model: "z-model", Provider: "new", Weight: 3, CreatedAt: time.Unix(102, 0)},
+		{ID: "older", Model: "z-model", Provider: "old", Weight: 2, CreatedAt: time.Unix(100, 0)},
+		{ID: "other", Model: "a-model", Provider: "other", Weight: 1, CreatedAt: time.Unix(101, 0)},
+		{ID: "disabled", Model: "unused", Provider: "off", Weight: 0, CreatedAt: time.Unix(99, 0)},
+	} {
+		if err := registry.AddCombination(&combo); err != nil {
+			t.Fatal(err)
+		}
+	}
+	getModels([]model{{"a-model", "model", 101, "other"}, {"z-model", "model", 100, "old"}})
+
+	for _, method := range []string{http.MethodPost, http.MethodHead} {
+		rr := httptest.NewRecorder()
+		proxy.mux.ServeHTTP(rr, httptest.NewRequest(method, "/v1/models", nil))
+		if rr.Code != http.StatusMethodNotAllowed || rr.Header().Get("Allow") != http.MethodGet {
+			t.Errorf("%s /v1/models: status %d, Allow %q", method, rr.Code, rr.Header().Get("Allow"))
+		}
 	}
 }

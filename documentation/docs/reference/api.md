@@ -109,6 +109,26 @@ Every error from a `/v1/` path is JSON in the OpenAI shape, so OpenAI SDKs can s
 
 ---
 
+### GET /v1/models
+
+Lists the distinct model IDs in active (positive-weight) combinations. Compatible
+clients can call `client.models.list()` before sending a chat request. This only
+reads the local registry; it does not contact a provider or list template IDs.
+
+```json
+{
+  "object": "list",
+  "data": [
+    {"id": "example-model", "object": "model", "created": 1700000000, "owned_by": "example-provider"}
+  ]
+}
+```
+
+Models are sorted by ID. If several active combinations share a model, the
+oldest supplies its creation timestamp (Unix seconds) and provider; equal
+timestamps are resolved by provider name. An empty registry returns
+`{"object":"list","data":[]}`. Methods other than GET return HTTP 405.
+
 ### GET /health
 
 Basic readiness probe.
