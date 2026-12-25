@@ -14,7 +14,7 @@ A package includes:
 | `logs/recent.jsonl` | Recent invocations for inspection |
 | `analytics/<file>.duckdb` | Optional DuckDB analytics snapshot |
 
-Every package is automatically initialized as a git repository.
+If Git is on your `PATH`, export initialises a Git repository in the package. Without Git, export still writes the package and records `git_initialized: false` in `package.yaml`. If Git is present but `git init` fails, export reports the error.
 
 ## Exporting Packages
 
@@ -66,7 +66,7 @@ After export:
 
 ```
 packages/support-flow-20241208-104500/
-├── .git/                    # Git repository
+├── .git/                    # Only when Git is available
 ├── manifest.yaml            # Template definition
 ├── package.yaml             # Bundle metadata
 ├── dataset/
@@ -137,12 +137,7 @@ The template is immediately available for:
 
 ## Version Control
 
-Packages are git repositories by default. This means:
-
-- All changes are tracked
-- You can inspect history
-- Collaborate on prompt development
-- Roll back to previous versions
+If Git was available at export, the package contains an empty repository. Commit the exported files to begin tracking their history. You can also run `git init` later in a package that was exported without Git.
 
 ### Viewing History
 

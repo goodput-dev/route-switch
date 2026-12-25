@@ -3,6 +3,7 @@ package packaging
 import (
 	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
 	"time"
@@ -93,5 +94,43 @@ func TestExporterExport(t *testing.T) {
 
 	if _, err := os.Stat(filepath.Join(info.OutputPath, "manifest.yaml")); err != nil {
 		t.Fatalf("template manifest missing: %v", err)
+	}
+
+	t.Run("without git", func(t *testing.T) {
+		t.Setenv("PATH", t.TempDir())
+		info, err := exporter.Export(ctx, ExportOptions{
+			TemplateID: "support-flow",
+			OutputDir:  t.TempDir(),
+		})
+		if err != nil {
+			t.Fatalf("Export without git: %v", err)
+		}
+		if info.GitInitialized {
+			t.Error("export reported a Git repository without git installed")
+		}
+		manifest, err := loadPackageManifest(filepath.Join(info.OutputPath, "package.yaml"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if manifest.GitInitialized {
+			t.Error("package manifest reported a Git repository without git installed")
+		}
+		if _, err := os.Stat(filepath.Join(info.OutputPath, ".git")); !os.IsNotExist(err) {
+			t.Errorf("expected no .git directory, got %v", err)
+		}
+	})
+}
+
+func TestInitializeGitRepoReportsInitFailure(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
+	dir := t.TempDir()
+	// An invalid .git file prevents an installed git from initialising a repository.
+	if err := os.WriteFile(filepath.Join(dir, ".git"), []byte("not a gitdir"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := initializeGitRepo(dir); ok || err == nil {
+		t.Fatalf("got (%v, %v), want a git init error", ok, err)
 	}
 }

@@ -3,6 +3,7 @@ package packaging
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -270,6 +271,9 @@ func copyFile(src, dest string) error {
 
 func initializeGitRepo(path string) (bool, error) {
 	cmd := exec.Command("git", "init")
+	if errors.Is(cmd.Err, exec.ErrNotFound) {
+		return false, nil
+	}
 	cmd.Dir = path
 	cmd.Stdout = io.Discard
 	cmd.Stderr = io.Discard
