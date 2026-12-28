@@ -185,7 +185,7 @@ func (g *Gateway) AddPromptCombination(prompt, modelName, providerName, name str
 func (g *Gateway) Start() error {
 	// Start background optimizer if enabled
 	if g.bgOptimizer != nil {
-		go g.bgOptimizer.Start()
+		g.bgOptimizer.Start()
 	}
 
 	// Start the proxy server
@@ -220,10 +220,11 @@ const defaultOptimizationInterval = time.Hour
 type BackgroundOptimizer struct {
 	gateway  *Gateway
 	interval time.Duration
-	ticker   *time.Ticker
-	ctx      context.Context
-	cancel   context.CancelFunc
-	wg       sync.WaitGroup
+
+	mu     sync.Mutex // held by Start and Stop; guards the fields below
+	ticker *time.Ticker
+	cancel context.CancelFunc
+	wg     sync.WaitGroup
 }
 
 // NewBackgroundOptimizer creates a new background optimizer
@@ -238,20 +239,29 @@ func NewBackgroundOptimizer(gateway *Gateway, interval time.Duration) *Backgroun
 	}
 }
 
-// Start starts the background optimization process
+// Start starts the background optimization process. It does not block, and does
+// nothing when the process is already running.
 func (bo *BackgroundOptimizer) Start() {
-	bo.ticker = time.NewTicker(bo.interval)
-	bo.ctx, bo.cancel = context.WithCancel(context.Background())
+	bo.mu.Lock()
+	defer bo.mu.Unlock()
+
+	if bo.ticker != nil {
+		return
+	}
+
+	ticker := time.NewTicker(bo.interval)
+	ctx, cancel := context.WithCancel(context.Background())
+	bo.ticker, bo.cancel = ticker, cancel
 
 	bo.wg.Add(1)
 	go func() {
 		defer bo.wg.Done()
 		for {
 			select {
-			case <-bo.ticker.C:
+			case <-ticker.C:
 				bo.optimize()
-			case <-bo.ctx.Done():
-				bo.ticker.Stop()
+			case <-ctx.Done():
+				ticker.Stop()
 				return
 			}
 		}
@@ -260,9 +270,13 @@ func (bo *BackgroundOptimizer) Start() {
 
 // Stop stops the background optimization process
 func (bo *BackgroundOptimizer) Stop() {
+	bo.mu.Lock()
+	defer bo.mu.Unlock()
+
 	if bo.ticker != nil {
 		bo.ticker.Stop()
 		bo.cancel()
+		bo.ticker = nil
 	}
 	bo.wg.Wait()
 }

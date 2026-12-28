@@ -80,7 +80,7 @@ func TestBackgroundOptimizer_StartStop(t *testing.T) {
 	bgOptimizer := NewBackgroundOptimizer(gw, 100*time.Millisecond)
 
 	// Start the optimizer
-	go bgOptimizer.Start()
+	bgOptimizer.Start()
 
 	// Give it a moment to run once
 	time.Sleep(150 * time.Millisecond)
@@ -90,6 +90,41 @@ func TestBackgroundOptimizer_StartStop(t *testing.T) {
 
 	// Verify we can stop without issues
 	t.Log("Background optimizer started and stopped successfully")
+}
+
+// Run with -race: Start and Stop may be called from different goroutines.
+func TestBackgroundOptimizer_ConcurrentStartStop(t *testing.T) {
+	for i := 0; i < 50; i++ {
+		bgOptimizer := NewBackgroundOptimizer(nil, time.Hour)
+
+		started := make(chan struct{})
+		go func() {
+			defer close(started)
+			bgOptimizer.Start()
+		}()
+		bgOptimizer.Stop()
+
+		<-started
+		bgOptimizer.Stop() // ends the goroutine when Start ran last
+	}
+}
+
+func TestBackgroundOptimizer_StopAfterSecondStart(t *testing.T) {
+	bgOptimizer := NewBackgroundOptimizer(nil, time.Hour)
+	bgOptimizer.Start()
+	bgOptimizer.Start()
+
+	stopped := make(chan struct{})
+	go func() {
+		defer close(stopped)
+		bgOptimizer.Stop()
+	}()
+
+	select {
+	case <-stopped:
+	case <-time.After(5 * time.Second):
+		t.Fatal("Stop did not return after Start was called twice")
+	}
 }
 
 func TestBackgroundOptimizer_OptimizeCombination(t *testing.T) {
