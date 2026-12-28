@@ -4,7 +4,7 @@ route-switch is an OpenAI-compatible LLM router with MIPROv2 prompt optimisation
 
 ## Commands
 
-These match `.github/workflows/ci.yml`. Go comes from `go.mod` (Go 1.24, toolchain go1.24.11). DuckDB needs cgo, so a C compiler must be available.
+These match `.github/workflows/ci.yml`. Go comes from `go.mod` (Go 1.26, toolchain go1.26.12). DuckDB needs cgo, so a C compiler must be available.
 
 ```sh
 gofmt -l .        # must print nothing; fix with gofmt -w <file>

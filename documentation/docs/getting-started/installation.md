@@ -4,7 +4,7 @@ This guide covers how to install and set up Route-Switch on your system.
 
 ## Prerequisites
 
-- **Go 1.24+** - the module declares `go 1.24` (see `go.mod`)
+- **Go 1.26+** - the module declares `go 1.26` (see `go.mod`)
 - **API Keys** - At least one provider API key (OpenAI, Anthropic, etc.)
 - **C toolchain** - DuckDB analytics requires cgo; ensure a working `gcc`/`clang` on the host
 
@@ -18,7 +18,7 @@ curl -fsSL https://raw.githubusercontent.com/goodput-dev/route-switch/main/insta
 
 It installs to `~/.local/bin` (override with `INSTALL_DIR`); pin a release with `VERSION=v0.1.0`.
 
-With Go 1.24+ and a C toolchain:
+With Go 1.26+ and a C toolchain:
 
 ```bash
 go install github.com/goodput-dev/route-switch@latest
